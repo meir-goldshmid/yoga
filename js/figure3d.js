@@ -23,7 +23,7 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 function solve(q) {
   const st = (o, a, l) => [o[0] + Math.sin(rad(a)) * l, o[1] - Math.cos(rad(a)) * l];
   const pelvis = [0, 0], neck = st(pelvis, q.t, L.torso);
-  const head = st(neck, q.h, L.neck + L.head), neckTop = st(neck, q.h, L.neck * .9);
+  const head = st(neck, q.h, L.neck * .7 + L.head * .9), neckTop = st(neck, q.h, L.neck * .7);
   const d = [(neck[0] - pelvis[0]) / L.torso, (neck[1] - pelvis[1]) / L.torso];
   // Positive c rounds the back: in 2D the control point moved toward the figure's back; mirror that here (y flipped).
   const ctrl = [(pelvis[0] + neck[0]) / 2 - d[1] * q.c * K, (pelvis[1] + neck[1]) / 2 + d[0] * q.c * K];
@@ -37,6 +37,28 @@ function solve(q) {
   }
   return j;
 }
+
+// Looks: an outfit (top, leggings, hair, mat, glow) and a skin tone. 'classic' follows the app theme colour.
+export const SKINS = ['#f6dcc8', '#eec19f', '#d39a72', '#a8704c', '#7a4e33', '#4f3222'];
+export const OUTFITS = {
+  classic: { name: 'קלאסי', classic: true, glow: ['#bfe3d2', '#e9d8bf'] },
+  sage: { name: 'מרווה', top: '#6fa58c', bottom: '#2f4f46', hair: '#3b2a22', mat: '#e8a593', glow: ['#bfe3d2', '#f6d7a8'] },
+  sunset: { name: 'שקיעה', top: '#f4976c', bottom: '#7d3f6e', hair: '#4a2a20', mat: '#ffd59e', glow: ['#ffb38a', '#ffd27a', '#f78fb3'] },
+  lavender: { name: 'לבנדר', top: '#b9a3e3', bottom: '#4b3f7a', hair: '#2e2233', mat: '#cfe6d8', glow: ['#d6c8ff', '#a8d8ff', '#f3c4fb'] },
+  ocean: { name: 'אוקיינוס', top: '#4fc3e0', bottom: '#1f4e79', hair: '#1e1a17', mat: '#f6e7c8', glow: ['#9ee7ff', '#6fd3c7', '#c9f2ff'] },
+  rose: { name: 'פרחים', top: '#f6a5bd', bottom: '#b84a72', hair: '#5a3325', mat: '#fde2e9', glow: ['#ffc2d4', '#ffe0f0', '#ffd3b0'] },
+  sun: { name: 'שמש', top: '#ffcf5c', bottom: '#e9724c', hair: '#3a2618', mat: '#9bd1c0', glow: ['#ffe08a', '#ffb26b', '#fff1b8'] },
+  forest: { name: 'יער', top: '#9bc53d', bottom: '#3d5a3a', hair: '#5b3a1e', mat: '#e7d3a7', glow: ['#d4f08a', '#9be0a5', '#fff4b0'] },
+  night: { name: 'לילה', top: '#3c4f9a', bottom: '#151b3d', hair: '#0d0d12', mat: '#c7b8ff', glow: ['#8fa8ff', '#c7b8ff', '#ffffff'] },
+  rainbow: { name: 'קשת', rainbow: true, hair: '#2b2024', mat: '#fff7ef', glow: ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#a29bfe', '#ff9ff3'] },
+};
+// chakra-like rainbow from the hips to the shoulders
+const RAINBOW = ['#e84a5f', '#ff8c42', '#ffd23f', '#3bceac', '#3a86ff', '#6a4c93', '#c77dff'];
+let look = { outfit: 'sage', skin: 1, particles: true };
+const lookListeners = new Set();
+/** Sets the look for every 3D figure on the page (live ones repaint). */
+export function setLook(l) { look = { ...look, ...l }; lookListeners.forEach(f => f()); }
+export const getLook = () => look;
 
 // Torso cross-section along the spine: [s, half-depth, half-width]
 const TORSO = [[0, .1, .15], [.12, .1, .155], [.25, .09, .135], [.38, .083, .122], [.5, .086, .13], [.62, .096, .15], [.74, .104, .165], [.84, .1, .17], [.93, .08, .13], [1, .05, .06]];
@@ -84,28 +106,52 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
 
     const geos = [], mats = [];
     const G = g => (geos.push(g), g), M = m => (mats.push(m), m);
-    const bodyMat = M(new T.MeshStandardMaterial({ roughness: .58, metalness: .02 }));
-    const farMat = M(new T.MeshStandardMaterial({ roughness: .6, metalness: .02 }));
-    const hairMat = M(new T.MeshStandardMaterial({ roughness: .8 }));
-    const matMat = M(new T.MeshStandardMaterial({ roughness: .95 }));
-    const paint = () => {
-      const fig = new T.Color(css('--fig') || '#3f6d5b'), far = fig.clone().lerp(new T.Color(css('--bg') || '#f6f1ea'), .18);
-      bodyMat.color.copy(fig).lerp(new T.Color('#ffffff'), .12); farMat.color.copy(far);
-      hairMat.color.copy(fig).multiplyScalar(.55);
-      matMat.color.set(css('--acc') || '#e0937f').lerp(new T.Color(css('--bg') || '#fff'), .25);
+    // One material per role; far-side limbs get a slightly darker copy so the two sides read apart.
+    const roleMats = {}, roles = [];
+    const RM = role => roleMats[role] || (roleMats[role] = M(new T.MeshStandardMaterial({ roughness: role.startsWith('skin') ? .55 : .7, metalness: 0 })));
+    const bodyMat = RM('skin'), farMat = RM('skin~');
+    const hairMat = RM('hair'), matMat = M(new T.MeshStandardMaterial({ roughness: .95 }));
+    const torsoMat = M(new T.MeshStandardMaterial({ roughness: .68, vertexColors: true }));
+    const eyeMat = M(new T.MeshStandardMaterial({ color: 0x2a1d18, roughness: .4 })), blushMat = M(new T.MeshStandardMaterial({ color: 0xff8f8f, roughness: .9, transparent: true, opacity: .35 }));
+    const roleColor = role => {
+      const o = OUTFITS[look.outfit] || OUTFITS.sage, far = role.endsWith('~'), r = role.replace('~', '');
+      let c;
+      if (o.classic) { c = new T.Color(css('--fig') || '#3f6d5b').lerp(new T.Color('#ffffff'), .12); if (r === 'hair') c.multiplyScalar(.55); }
+      else if (r === 'skin') c = new T.Color(SKINS[look.skin] || SKINS[1]);
+      else if (r === 'hair') c = new T.Color(o.hair);
+      else if (r.startsWith('rb')) c = new T.Color(RAINBOW[+r.slice(2)]);
+      else c = new T.Color(o.rainbow ? (r === 'top' ? RAINBOW[5] : RAINBOW[1]) : o[r]);
+      if (far) c.lerp(new T.Color(css('--bg') || '#f6f1ea'), .07).multiplyScalar(.86);
+      return c;
     };
-    paint();
+    const paint = () => {
+      const o = OUTFITS[look.outfit] || OUTFITS.sage;
+      for (const [m, role, far] of roles) m.material = RM(o.classic ? (far ? 'skin~' : 'skin') : role + (far ? '~' : ''));
+      if (o.rainbow) RAINBOW.forEach((_, i) => { RM('rb' + i); RM('rb' + i + '~'); });
+      matMat.color.set(o.classic ? (css('--acc') || '#e0937f') : o.mat);
+      if (o.classic) matMat.color.lerp(new T.Color(css('--bg') || '#fff'), .25);
+      paintTorso && paintTorso(); rainbowRoles && rainbowRoles();
+      for (const k in roleMats) roleMats[k].color.copy(roleColor(k));
+      eyeMat.visible = blushMat.visible = !o.classic;
+      el.style.setProperty('--g1', o.glow[0]); el.style.setProperty('--g2', o.glow[1] || o.glow[0]);
+      paintParticles && paintParticles();
+    };
+    let paintTorso = null, paintParticles = null, rainbowRoles = null;
 
     // floor: soft contact shadow + a yoga mat
     const ground = new T.Mesh(G(new T.PlaneGeometry(12, 12)), M(new T.ShadowMaterial({ opacity: .16 })));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-    const mat = new T.Mesh(G(new T.BoxGeometry(1.9, .012, .66)), matMat); mat.position.y = .006; mat.receiveShadow = true; scene.add(mat);
+    const mShape = new T.Shape(), mw = .95, mh = .33, mr = .06;
+    mShape.moveTo(-mw + mr, -mh); mShape.lineTo(mw - mr, -mh); mShape.quadraticCurveTo(mw, -mh, mw, -mh + mr); mShape.lineTo(mw, mh - mr); mShape.quadraticCurveTo(mw, mh, mw - mr, mh);
+    mShape.lineTo(-mw + mr, mh); mShape.quadraticCurveTo(-mw, mh, -mw, mh - mr); mShape.lineTo(-mw, -mh + mr); mShape.quadraticCurveTo(-mw, -mh, -mw + mr, -mh);
+    const mat = new T.Mesh(G(new T.ExtrudeGeometry(mShape, { depth: .008, bevelEnabled: true, bevelThickness: .003, bevelSize: .004, bevelSegments: 2, curveSegments: 6 })), matMat);
+    mat.rotation.x = -Math.PI / 2; mat.position.y = .003; mat.receiveShadow = true; scene.add(mat);
 
     const outer = new T.Group(), body = new T.Group(); outer.add(body); scene.add(outer);
     const sphere = G(new T.SphereGeometry(1, 28, 20));
     const mesh = (geo, m = bodyMat) => { const x = new T.Mesh(geo, m); x.castShadow = true; x.receiveShadow = true; body.add(x); return x; };
     const ball = (r, m) => { const x = mesh(sphere, m); x.scale.setScalar(r); return x; };
-    const UP = new T.Vector3(0, 1, 0), tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpD = new T.Vector3();
+    const ZAX = new T.Vector3(0, 0, 1), UP = new T.Vector3(0, 1, 0), tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpD = new T.Vector3();
     const limb = (len, r0, r1, m) => { const g = G(new T.CylinderGeometry(r1, r0, 1, 20, 1, true)); const x = mesh(g, m); x.userData.len = len; return x; };
     const place = (x, a, b) => {
       tmpD.subVectors(b, a); const len = tmpD.length() || 1e-4;
@@ -120,7 +166,19 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       idx.push(a, c, b, b, c, d);
     }
     tGeo.setAttribute('position', new T.BufferAttribute(tPos, 3)); tGeo.setIndex(idx);
-    const torso = mesh(tGeo);
+    const tCol = new Float32Array((SEG + 1) * RING * 3); tGeo.setAttribute('color', new T.BufferAttribute(tCol, 3));
+    const torso = mesh(tGeo, torsoMat);
+    paintTorso = () => {
+      const o = OUTFITS[look.outfit] || OUTFITS.sage, c = new T.Color();
+      for (let i = 0; i <= SEG; i++) {
+        const sv = Math.max(0, Math.min(1, i / SEG * (1 + CAP0 + CAP1) - CAP0));
+        if (o.classic) c.copy(roleColor('skin'));
+        else if (o.rainbow) { const f = Math.min(.999, sv / .92) * (RAINBOW.length - 1), k = Math.floor(f); c.set(RAINBOW[k]).lerp(new T.Color(RAINBOW[k + 1]), f - k); }
+        else { const top = roleColor('top'), bot = roleColor('bottom'), f = Math.max(0, Math.min(1, (sv - .36) / .06)); c.copy(bot).lerp(top, f); if (sv > .97) c.copy(roleColor('skin')); }
+        for (let r = 0; r < RING; r++) c.toArray(tCol, (i * RING + r) * 3);
+      }
+      tGeo.attributes.color.needsUpdate = true;
+    };
     const prof = s => {
       s = Math.max(0, Math.min(1, s));
       for (let i = 1; i < TORSO.length; i++) if (s <= TORSO[i][0]) {
@@ -129,7 +187,11 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       }
       return TORSO[TORSO.length - 1].slice(1);
     };
-    const neckM = limb(L.neck, .05, .043), head = ball(L.head * .9), bun = ball(.05, hairMat);
+    const neckM = limb(L.neck, .056, .047), head = ball(L.head * .9), bun = ball(.05, hairMat);
+    // hair: a cap over the back and top of the head, plus the bun
+    const capGeo = G(new T.SphereGeometry(1, 28, 18, 0, Math.PI)), hairCap = mesh(capGeo, hairMat); hairCap.scale.setScalar(L.head * .96);
+    const eyes = [ball(.0075, eyeMat), ball(.0075, eyeMat)], blush = [ball(.012, blushMat), ball(.012, blushMat)];
+    [...eyes, ...blush].forEach(e => { e.castShadow = false; });
     const girdle = limb(SH_Z * 2, .05, .05), hips = limb(HIP_Z * 2, .07, .07);
     const parts = {};
     for (const s of [1, 2]) {
@@ -139,7 +201,17 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         jS: ball(.05, m), jE: ball(.037, m), jW: ball(.03, m), hand: ball(.038, m), jH: ball(.075, m), jK: ball(.053, m), jA: ball(.039, m), toe: ball(.027, m),
       };
       parts[s].hand.scale.set(.03, .045, .022);
+      const P = parts[s], far = s === 2, rb = OUTFITS[look.outfit]?.rainbow;
+      roles.push([P.ua, 'top', far], [P.jS, 'top', far], [P.fa, 'skin', far], [P.jE, 'skin', far], [P.jW, 'skin', far], [P.hand, 'skin', far],
+        [P.th, 'bottom', far], [P.jH, 'bottom', far], [P.jK, 'bottom', far], [P.sh, 'bottom', far], [P.jA, 'skin', far], [P.ft, 'skin', far], [P.toe, 'skin', far]);
     }
+    roles.push([neckM, 'skin', false], [head, 'skin', false], [girdle, 'top', false], [hips, 'bottom', false], [bun, 'hair', false], [hairCap, 'hair', false]);
+    // the rainbow outfit colours each limb segment along the spectrum
+    rainbowRoles = () => { if (!OUTFITS[look.outfit]?.rainbow) return;
+      for (const [m, , far] of roles) { const P1 = parts[1], P2 = parts[2];
+        const map = new Map([[P1.th, 1], [P2.th, 1], [P1.jH, 0], [P2.jH, 0], [hips, 0], [P1.jK, 2], [P2.jK, 2], [P1.sh, 2], [P2.sh, 2], [P1.ua, 5], [P2.ua, 5], [P1.jS, 5], [P2.jS, 5], [girdle, 5]]);
+        if (map.has(m)) m.material = RM('rb' + map.get(m) + (far ? '~' : ''));
+      } };
 
     const v = (p, z = 0) => new T.Vector3(p[0], p[1], z);
     let breathT = 0;
@@ -173,6 +245,15 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       // a hair bun at the back of the head
       const fx = Math.sin(j.hFront), fy = -Math.cos(j.hFront), ux = Math.sin(j.hUp), uy = -Math.cos(j.hUp);
       bun.position.set(j.head[0] - fx * .095 + ux * .03, j.head[1] - fy * .095 + uy * .03, 0); note(bun.position, .05);
+      hairCap.position.copy(head.position).addScaledVector(tmpA.set(-fx, -fy, 0), .006);
+      hairCap.quaternion.setFromUnitVectors(ZAX, tmpB.set(-fx + ux * .75, -fy + uy * .75, 0).normalize());
+      const R = L.head * .9;
+      for (const [i, zz] of [[0, 1], [1, -1]]) {
+        tmpB.set(fx * .9 + ux * .12, fy * .9 + uy * .12, zz * .4).normalize();
+        eyes[i].position.copy(head.position).addScaledVector(tmpB, R * .99); eyes[i].scale.set(.0075, .0045, .0075);
+        tmpB.set(fx * .88 - ux * .18, fy * .88 - uy * .18, zz * .55).normalize();
+        blush[i].position.copy(head.position).addScaledVector(tmpB, R * .93); blush[i].scale.set(.012, .008, .012);
+      }
       place(girdle, v(shP, -SH_Z * .8), v(shP, SH_Z * .8));
       place(hips, v(j.pelvis, -HIP_Z), v(j.pelvis, HIP_Z));
       for (const s of [1, 2]) {
@@ -214,13 +295,31 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     };
     const ro = new ResizeObserver(resize); ro.observe(el);
     const themeObs = new MutationObserver(paint); themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', paint);
+    const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change', paint); lookListeners.add(paint);
     let visible = true;
     const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }); io.observe(el);
 
+    // floating motes of light that drift upward and swell with the breath
+    const NP = 70, pGeo = G(new T.BufferGeometry()), pPos = new Float32Array(NP * 3), pCol = new Float32Array(NP * 3), pSpd = new Float32Array(NP);
+    for (let i = 0; i < NP; i++) { pPos[i * 3] = (Math.random() - .5) * 2.4; pPos[i * 3 + 1] = Math.random() * 2; pPos[i * 3 + 2] = (Math.random() - .5) * 1.6; pSpd[i] = .04 + Math.random() * .08; }
+    pGeo.setAttribute('position', new T.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new T.BufferAttribute(pCol, 3));
+    const dot = document.createElement('canvas'); dot.width = dot.height = 64;
+    { const g = dot.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+    const dotTex = new T.CanvasTexture(dot); mats.push(dotTex);
+    const pMat = M(new T.PointsMaterial({ size: .07, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, opacity: .85 }));
+    const motes = new T.Points(pGeo, pMat); scene.add(motes);
+    paintParticles = () => {
+      const o = OUTFITS[look.outfit] || OUTFITS.sage, dark = document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      pMat.blending = dark ? T.AdditiveBlending : T.NormalBlending; pMat.needsUpdate = true;
+      const c = new T.Color(); for (let i = 0; i < NP; i++) { c.set(o.glow[i % o.glow.length]); if (!dark) c.multiplyScalar(.92); c.toArray(pCol, i * 3); }
+      pGeo.attributes.color.needsUpdate = true; motes.visible = look.particles !== false && !still;
+    };
+
     const target = new T.Vector3(0, .8, 0), curTarget = new T.Vector3(0, .8, 0);
     let curDist = 4, raf = 0, attached = false, lastNow = performance.now();
-    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    // ease in-out with a whisper of overshoot, so the body settles into a pose instead of stopping dead
+    const ease = x => { const c1 = .7, c2 = c1 * 1.525; return x < .5 ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2 : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2; };
+    let swing = 0;
     function frame(now) {
       raf = requestAnimationFrame(frame);
       if (!el.isConnected) { if (attached) dispose(); return; }
@@ -231,7 +330,12 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       if (dur) {
         const x = Math.min(1, (now - t0) / dur), e = ease(x), q = {};
         for (const k of KEYS) q[k] = from[k] + (to[k] - from[k]) * e;
-        cur = q; if (x >= 1) { cur = to; dur = 0; resolveMorph && resolveMorph(); resolveMorph = null; }
+        cur = q; swing = Math.sin(x * Math.PI) * .28; if (x >= 1) { cur = to; dur = 0; swing = 0; resolveMorph && resolveMorph(); resolveMorph = null; }
+      }
+      if (motes.visible) {
+        const pa = pGeo.attributes.position.array, lift = 1 + Math.max(0, Math.sin(breathT)) * .6;
+        for (let i = 0; i < NP; i++) { pa[i * 3 + 1] += pSpd[i] * dt * lift; pa[i * 3] += Math.sin(now / 1500 + i) * dt * .02; if (pa[i * 3 + 1] > 2.1) { pa[i * 3 + 1] = 0; pa[i * 3] = (Math.random() - .5) * 2.4; } }
+        pGeo.attributes.position.needsUpdate = true; pMat.size = .06 + Math.sin(breathT) * .012;
       }
       breathT += dt * (Math.PI * 2 / 6);
       outer.scale.x = mir ? -1 : 1;
@@ -243,18 +347,20 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         const goalYaw = BASE_YAW + Math.sin(idleAt * .35) * .45;
         yaw += (goalYaw - yaw) * Math.min(1, dt * .8); pitch += (BASE_PITCH - pitch) * Math.min(1, dt * .8);
       }
+      const yawNow = yaw + swing;
       const vfov = rad(cam.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect);
       const need = Math.max((fitH + .35) / 2 / Math.tan(vfov / 2), (Math.max(fitW, .9) + .35) / 2 / Math.tan(hfov / 2)) * zoom;
       curDist += (need - curDist) * Math.min(1, dt * 3);
       target.set(0, fitH * .48, 0); curTarget.lerp(target, Math.min(1, dt * 3));
-      cam.position.set(curTarget.x + Math.sin(yaw) * Math.cos(pitch) * curDist, curTarget.y + Math.sin(pitch) * curDist, curTarget.z + Math.cos(yaw) * Math.cos(pitch) * curDist);
+      cam.position.set(curTarget.x + Math.sin(yawNow) * Math.cos(pitch) * curDist, curTarget.y + Math.sin(pitch) * curDist, curTarget.z + Math.cos(yawNow) * Math.cos(pitch) * curDist);
       cam.lookAt(curTarget);
       renderer.render(scene, cam);
     }
+    paint();
     raf = requestAnimationFrame(frame);
 
     function dispose() {
-      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); themeObs.disconnect(); mq.removeEventListener?.('change', paint);
+      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); themeObs.disconnect(); mq.removeEventListener?.('change', paint); lookListeners.delete(paint);
       geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose());
       renderer.dispose(); renderer.forceContextLoss?.(); canvas.remove();
       if (resolveMorph) { resolveMorph(); resolveMorph = null; }

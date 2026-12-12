@@ -5,6 +5,11 @@ const sun = () => [
   ['updog', 6], ['downdog', 20], ['halflift', 5], ['fold', 8], ['upsalute', 6], ['mountain', 6]
 ];
 
+// Moon salutation (Chandra Namaskar), a slow side-to-side flow done on the floor and standing.
+const moon = () => [
+  ['mountain', 8], ['upsalute', 8], ['goddess', 12], ['skandasana', 12], ['lowlunge', 12], ['child', 15], ['lowlunge', 12], ['skandasana', 12], ['goddess', 12], ['upsalute', 8], ['mountain', 8]
+];
+
 // Each step: [poseId, seconds]. Sided poses expand to right and left in the player.
 export const FLOWS = [
   { id: 'morning', tag: 'morning', name: 'בוקר טוב', sub: 'להתעורר בעדינות ולהתחיל את היום עם אנרגיה', icon: '🌅', level: 1, tone: 'sun',
@@ -47,6 +52,29 @@ export const FLOWS = [
     steps: [...sun(), ...sun(), ['squat', 20], ['crow', 15], ['downdog', 15], ['highlunge', 25], ['w3', 20], ['halfmoon', 25], ['child', 20], ['bow', 15], ['child', 20], ['bridge', 20], ['wheel', 15], ['kneeschest', 30], ['shoulderstand', 40], ['plow', 30], ['fish', 25], ['corpse', 150]] },
   { id: 'prenatal', tag: 'relax', name: 'עדין להיריון', sub: 'בלי שכיבה על הבטן ובלי פיתולים עמוקים. הקשיבי לגוף', icon: '🤰', level: 1, tone: 'rose',
     steps: [['easy', 60], ['neck', 30], ['table', 15], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 40], ['w2', 25], ['goddess', 25], ['tree', 20], ['squat', 30], ['butterfly', 60], ['easy', 90]] },
+  { id: 'moon', tag: 'evening', name: 'ברכת הירח', sub: 'זרימה רכה ומעגלית לערב, אחות שקטה של ברכת השמש', icon: '🌕', level: 1, tone: 'night',
+    steps: [...moon(), ...moon(), ['child', 40], ['sidelying', 60]] },
+  { id: 'neckshoulders', tag: 'short', name: 'צוואר וכתפיים', sub: 'לשחרר את מה שנאסף בעורף ובכתפיים', icon: '🧣', level: 1, tone: 'sky',
+    steps: [['vajra', 30], ['neck', 45], ['cowface', 40], ['table', 10], ['threadneedle', 40], ['puppy', 45], ['cat', 8], ['cow', 8], ['child', 40], ['fish', 20], ['easy', 60]] },
+  { id: 'period', tag: 'relax', name: 'נוחות בימי וסת', sub: 'תנוחות רכות שמרפות את הבטן והגב התחתון', icon: '🌷', level: 1, tone: 'rose',
+    steps: [['easy', 60], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 60], ['butterfly', 60], ['upavistha', 45], ['kneeschest', 45], ['reclinedbutterfly', 120], ['supinetwist', 45], ['sidelying', 120]] },
+  { id: 'headache', tag: 'relax', name: 'הקלה לראש', sub: 'להוריד מתח מהעיניים, מהלסת ומהעורף. בלי היפוכים', icon: '🍃', level: 1, tone: 'leaf',
+    steps: [['easy', 60], ['neck', 40], ['vajra', 30], ['child', 60], ['puppy', 30], ['seatedfold', 45], ['legswall', 150], ['corpse', 150]] },
+  { id: 'travel', tag: 'short', name: 'אחרי טיסה או נסיעה', sub: 'להחזיר תנועה לגוף שישב שעות', icon: '✈️', level: 1, tone: 'sky',
+    steps: [['mountain', 15], ['upsalute', 12], ['fold', 30], ['halflift', 8], ['squat', 30], ['skandasana', 20], ['lowlunge', 30], ['quadlunge', 25], ['downdog', 30], ['legswall', 120]] },
+  { id: 'abs10', tag: 'strength', name: 'ליבה ב-10 דקות', sub: 'קצר, ממוקד ומחמם. אפשר להוריד ברכיים בכל רגע', icon: '🎯', level: 2, tone: 'fire',
+    steps: [['table', 15], ['birddog', 20], ['kneeplank', 30], ['plank', 30], ['forearmplank', 30], ['child', 20], ['sideplank', 20], ['boat', 25], ['deadbug', 40], ['boat', 25], ['bridge', 30], ['kneeschest', 30], ['corpse', 60]] },
+  { id: 'twists', tag: 'back', name: 'פיתולים מרעננים', sub: 'לסובב, לסחוט ולשחרר את עמוד השדרה', icon: '🌀', level: 2, tone: 'leaf',
+    steps: [['easy', 30], ['table', 10], ['threadneedle', 35], ['downdog', 20], ['lungetwist', 30], ['revchair', 20], ['revtriangle', 25], ['mountain', 15], ['twist', 35], ['supinetwist', 45], ['corpse', 90]] },
+  { id: 'warrior', tag: 'strength', name: 'רצף הלוחמות', sub: 'כוח, יציבות ונוכחות: כל משפחת הלוחמות', icon: '⚔️', level: 2, tone: 'sun',
+    steps: [['mountain', 15], ['upsalute', 8], ['fold', 10], ['downdog', 20], ['w1', 30], ['humble', 25], ['w2', 30], ['reverse', 20], ['sideangle', 25], ['skandasana', 20], ['w3', 20], ['standsplit', 20], ['mountain', 15], ['child', 40], ['corpse', 90]] },
+  { id: 'full45', tag: 'energy', name: 'שיעור מלא', sub: 'שיעור שלם כמו בסטודיו: חימום, עמידה, איזון, רצפה והרפיה', icon: '🧘‍♀️', level: 2, tone: 'lilac',
+    steps: [['easy', 90], ['neck', 40], ['table', 15], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['threadneedle', 40], ['child', 40], ['downdog', 40], ...sun(), ...sun(),
+      ['highlunge', 35], ['w2', 35], ['reverse', 25], ['triangle', 35], ['pyramid', 30], ['widefold', 45], ['goddess', 30], ['tree', 35], ['eagle', 25], ['standsplit', 25], ['mountain', 20],
+      ['child', 30], ['locust', 20], ['bow', 20], ['child', 30], ['bridge', 30], ['bridge', 30], ['pigeon', 60], ['headknee', 45], ['seatedfold', 60], ['butterfly', 60],
+      ['supineleg', 45], ['supinetwist', 45], ['happybaby', 40], ['corpse', 300]] },
+  { id: 'wakeup', tag: 'morning', name: 'בוקר במיטה', sub: 'להתחיל את היום עוד לפני שקמים: תנועות עדינות בשכיבה ובישיבה', icon: '🛏️', level: 1, tone: 'sun',
+    steps: [['kneeschest', 40], ['supineleg', 30], ['supinetwist', 40], ['happybaby', 30], ['bridge', 20], ['easy', 45], ['neck', 30], ['vajra', 30], ['table', 10], ['cat', 8], ['cow', 8], ['child', 30]] },
 ];
 
 export const BREATHS = [
@@ -77,6 +105,11 @@ export const PROGRAMS = [
       'f:energy', 'f:core', 'f:balance', 'f:flex', 'f:strong', 'f:advanced', 'f:yin'] },
   { id: 'calm7', name: 'שבוע של שקט', sub: 'נשימה, מדיטציה ויוגה רכה לתקופה עמוסה', icon: '🕊️', tone: 'night',
     days: ['b:sigh', 'f:calm', 'm:5', 'f:night', 'b:nadi', 'f:yin', 'm:10'] },
+  { id: 'habit30', name: '30 יום להרגל', sub: 'חודש שלם, כל יום קצת. בסופו התרגול כבר חלק מהיום שלך', icon: '🗓️', tone: 'lilac',
+    days: ['f:intro', 'f:morning', 'b:coherent', 'f:back', 'f:desk', 'f:gentle', 'm:5', 'f:sun', 'f:neckshoulders', 'f:legs', 'f:quick', 'f:core', 'b:sigh', 'f:yin',
+      'f:moon', 'f:posture', 'f:balance', 'f:twists', 'f:flex', 'm:10', 'f:calm', 'f:energy', 'f:warrior', 'f:hips', 'f:abs10', 'b:nadi', 'f:night', 'f:strong', 'f:full45', 'f:yin'] },
+  { id: 'evening7', name: 'שבוע של שינה טובה', sub: 'כל ערב: תרגול קצר ורגוע שמכין את הגוף ואת הראש ללילה', icon: '😴', tone: 'night',
+    days: ['f:night', 'b:478', 'f:moon', 'f:calm', 'b:bee', 'f:yin', 'f:night'] },
   { id: 'flex10', name: '10 ימים לגמישות', sub: 'להגיע קרוב יותר לבהונות, בלי לחץ', icon: '🌾', tone: 'rose',
     days: ['f:flex', 'f:legs', 'f:hips', 'f:yin', 'f:flex', 'f:sun', 'f:legs', 'f:hips', 'f:flex', 'f:yin'] },
 ];

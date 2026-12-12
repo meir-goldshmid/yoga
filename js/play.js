@@ -8,6 +8,8 @@ import { S, update, logSession, checkBadges, week } from './store.js';
 import { bell, tick, say, hush, buzz, unlock, keepAwake, ambient, stopAmbient, hum, AMBIENT } from './audio.js';
 
 const SIDE = { r: 'צד ימין', l: 'צד שמאל' };
+const ENCOURAGE = ['חצי מהזמן. ממשיכות לנשום', 'יפה מאוד. נשימה ארוכה', 'רכות בכתפיים, נשימה עמוקה', 'עוד קצת. את עושה את זה נהדר',
+  'שחררי את הלסת ואת המצח', 'כל נשיפה, עוד קצת שחרור', 'נוכחת. נושמת. פה ועכשיו', 'אם כואב, צאי מהתנוחה בעדינות'];
 
 function closeBtn(onclick) { return h('button', { class: 'iconbtn close', 'aria-label': 'סגירה', onclick }, icon('x')); }
 
@@ -42,12 +44,15 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
   const bar = h('div', { class: 'p-bar' }, h('i')), barFill = bar.firstChild;
   const remEl = h('span', { class: 'p-rem' });
   const breath = h('div', { class: 'p-breath' }, h('span'));
+  const breathLbl = h('div', { class: 'p-breath-lbl' });
   const playBtn = h('button', { class: 'iconbtn big play', 'aria-label': 'השהיה', onclick: () => toggle() }, icon('pause'));
+  const amb = localStorage.getItem('yoga-playamb') || 'none';
+  let breathT = 0, halfSaid = false;
 
   const view = h('div', { class: 'player tone-' + (flow.tone || 'leaf') },
     h('div', { class: 'p-top' }, closeBtn(() => quit()), h('div', { class: 'p-title' }, flow.name), remEl),
     bar,
-    (stage.append(breath, fig.el, swap3d || ''), stage),
+    (stage.append(breath, fig.el, breathLbl, swap3d || ''), stage),
     h('div', { class: 'p-info' }, sideEl, nameEl, saEl, cueEl),
     h('div', { class: 'p-controls' },
       h('button', { class: 'iconbtn', 'aria-label': 'הקודם', onclick: () => jump(idx - 1) }, icon('back')),
@@ -65,6 +70,8 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
     cueEl.textContent = p.cue || '';
     const n = steps[idx + 1]; nextEl.replaceChildren(...(n ? [h('span', { class: 'muted' }, 'הבא: '), byId[n.id].he + (n.side ? ` (${SIDE[n.side]})` : '')] : [h('span', { class: 'muted' }, 'זו התנוחה האחרונה')]));
     fig.mirror(s.side === 'l'); fig.morph(p.pose, 1200);
+    // restart the breathing guide so the circle and the inhale/exhale label stay in step
+    breathT = 0; halfSaid = false; const sp = breath.firstChild; sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = '';
     if (announce) { bell(.6); say(phase === 'prep' ? 'מתכוננות. ' + p.he : p.he + (s.side ? ', ' + SIDE[s.side] : '') + '. ' + (p.cue || '')); buzz(40); }
     paint();
   }
@@ -82,14 +89,21 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
   }
   const ctl = clock(dt => {
     left -= dt; if (phase === 'pose') active += dt;
+    if (phase === 'pose') {
+      breathT += dt; const inh = (breathT % 8) < 4; breathLbl.textContent = inh ? 'שאיפה' : 'נשיפה'; breathLbl.classList.toggle('out', !inh);
+      const sec = steps[idx].sec;
+      if (!halfSaid && sec >= 24 && left <= sec / 2) { halfSaid = true; const t = ENCOURAGE[Math.floor(Math.random() * ENCOURAGE.length)]; say(t); flash(t); }
+    } else breathLbl.textContent = '';
     if (left <= 3.05 && left > 0 && Math.ceil(left) !== Math.ceil(left + dt)) tick();
     if (left <= 0) { if (phase === 'prep') { phase = 'pose'; left = steps[idx].sec; show(true); } else jump(idx + 1); }
     else paint();
   });
   function toggle() {
     ctl.pause(!ctl.paused); view.classList.toggle('paused', ctl.paused);
-    playBtn.replaceChildren(icon(ctl.paused ? 'play' : 'pause')); if (ctl.paused) hush();
+    playBtn.replaceChildren(icon(ctl.paused ? 'play' : 'pause')); if (ctl.paused) { hush(); stopAmbient(); } else ambient(amb);
   }
+  function flash(t) { cueEl.textContent = t; cueEl.classList.remove('flash'); void cueEl.offsetWidth; cueEl.classList.add('flash');
+    setTimeout(() => { if (steps[idx]) cueEl.textContent = byId[steps[idx].id].cue || ''; }, 5000); }
   async function quit() {
     if (done) return;
     if (active < 60) { cleanup(); go('#/flow/' + flow.id); return; }
@@ -105,7 +119,8 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
     say('כל הכבוד. סיימת את התרגול');
     finishScreen(root, { kind: 'flow', title: flow.name, ref: flow.id, minutes: active / 60, poses: [...new Set(steps.map(s => s.id))], go });
   }
-  function cleanup() { ctl.stop(); hush(); keepAwake(false); fig.dispose?.(); }
+  function cleanup() { ctl.stop(); hush(); stopAmbient(); keepAwake(false); fig.dispose?.(); }
+  ambient(amb);
   show(true);
   return cleanup;
 }

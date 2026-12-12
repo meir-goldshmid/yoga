@@ -3,15 +3,16 @@
 A personal Hebrew (RTL) yoga app, built as a gift. Static files only, no build step, hosted on GitHub Pages and installable as a PWA.
 
 ## What's inside
-- **20 guided routines** (morning, sun salutation, healthy back, bedtime, hips, strength & balance, 5 minutes, gentle, intro to yoga, desk break, core, balance, deep flexibility, energy flow, yin, anti-stress, legs, posture, advanced, prenatal-gentle), filterable by theme, with a session player: animated figure that morphs between poses, countdown ring, Hebrew voice cues (if the device has a Hebrew voice), bells, vibration, screen wake lock, right/left sides, short/normal/long length.
-- **3D figure**: a lit 3D mannequin on a yoga mat (three.js, bundled in `js/vendor`, loaded only when a 3D view opens). Drag to turn, double-tap to reset. Used on the welcome screen, the pose page and in the player; toggle with the "3D" chip or in Settings. Falls back to the 2D drawing without WebGL.
-- **5 multi-day programmes** (7 days to start, 14 days healthy back, 21 days strength, calm week, 10 days flexibility) with progress, "next day" card on the home screen.
+- **30 guided routines** (morning, sun and moon salutations, healthy back, bedtime, hips, strength & balance, warriors, twists, 10-minute core, neck & shoulders, period comfort, headache relief, after travel, a full class, yin, prenatal-gentle and more), filterable by theme, with a session player: animated figure that morphs between poses, countdown ring, inhale/exhale guide, halfway encouragement, optional background sound, Hebrew voice cues (if the device has a Hebrew voice), bells, vibration, screen wake lock, right/left sides, short/normal/long length.
+- **3D figure**: a lit 3D mannequin on a yoga mat (three.js, bundled in `js/vendor`, loaded only when a 3D view opens). Drag to turn, double-tap to reset. Used on the welcome screen, the pose page, the quiz and in the player; toggle with the "3D" chip or in Settings. Ten outfits (including rainbow) and six skin tones, closed-eye face, hair, floating light motes that move with the breath, a camera swing between poses. Falls back to the 2D drawing without WebGL.
+- **7 multi-day programmes** (7 days to start, 14 days healthy back, 21 days strength, 30-day habit, calm week, good-sleep week, 10 days flexibility) with progress, "next day" card on the home screen.
 - **Practice generator**: pick 10–60 minutes, a focus and a level; it builds a warm-up → standing → floor → cool-down sequence from the library. Shuffle, play, or save as your own flow.
-- **69-pose library**: animated figures, steps, benefits, cautions, focus tags, search, categories, favourites, previous/next, "practise this pose now".
+- **86-pose library**: animated figures, steps, benefits, cautions, focus tags, search, categories, favourites, previous/next, "practise this pose now".
+- **Learn tab**: 10 short Hebrew lessons (what yoga is, breath, safety, home practice, sun salutation, alignment, lower back, meditation, props, the eight limbs), each with a 3-question quiz, and a "which pose is this?" game.
 - **Custom flow builder**.
 - **Breathing**: box, soft box, 4-7-8, coherent, long exhale, energising, physiological sigh, alternate nostril, humming bee — with an animated breathing orb.
-- **Meditation**: timer with interval bells and synthesised ambient sound, plus 3 guided meditations (body scan, loving-kindness, breath counting) shown as captions and spoken when a Hebrew voice exists.
-- **Progress**: weekly goal ring, streak (Shabbat doesn't break it, optional), week chart, 18-week heatmap, 24 badges, journal with mood and notes, confetti.
+- **Meditation**: timer with interval bells and synthesised ambient sound (waves, rain, forest birds, fire, singing bowls, deep tone), plus 3 guided meditations (body scan, loving-kindness, breath counting) shown as captions and spoken when a Hebrew voice exists.
+- **Progress**: weekly goal ring, streak (Shabbat doesn't break it, optional), week chart, 18-week heatmap, 27 badges, journal with mood and notes, confetti.
 - **Settings**: goal, sounds, voice, 3D figure, theme (auto/light/dark), pregnancy mode (flags poses that need adapting), daily calendar reminder (.ics), backup export/import.
 
 All data stays in the phone's localStorage. Nothing is sent anywhere.

@@ -1,6 +1,6 @@
 import { h, icon, fmt, mins, sheet, ask, toast, ring, confetti } from './ui.js';
-import { figure } from './figure.js';
-import { figure3d, webglOK } from './figure3d.js';
+import { figure, BASE } from './figure.js';
+import { figure3d, webglOK, setLook, OUTFITS, SKINS } from './figure3d.js';
 import { generate, FOCI } from './generate.js';
 import { POSES, byId, CATS, LEVELS } from './poses.js';
 import { FLOWS, BREATHS, PROGRAMS, FLOW_TAGS, PHASE, expand, totalSec } from './flows.js';
@@ -9,6 +9,7 @@ import { playFlow, playBreath, playMeditate } from './play.js';
 import { hasHebrewVoice, unlock, AMBIENT } from './audio.js';
 import { GIFT, APP_NAME } from './config.js';
 import { GUIDED } from './guided.js';
+import { LESSONS } from './learn.js';
 
 const app = document.getElementById('app');
 const DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -23,6 +24,31 @@ const go = hash => { if (location.hash === hash) render(); else location.hash = 
 const go2 = go;
 setProgramLengths(Object.fromEntries(PROGRAMS.map(p => [p.id, p.days.length])));
 const use3d = () => S().settings.fig3d && webglOK();
+const syncLook = () => { const st = S().settings; setLook({ outfit: st.outfit, skin: st.skin, particles: st.particles }); };
+syncLook();
+/** Swatches for outfit and skin tone; changes apply live to every 3D figure on screen. */
+function lookPicker() {
+  const outRow = h('div', { class: 'swatches' }), skinRow = h('div', { class: 'swatches skins' });
+  const paint = () => {
+    const st = S().settings;
+    outRow.replaceChildren(...Object.entries(OUTFITS).map(([k, o]) => h('button', { class: 'swatch' + (st.outfit === k ? ' on' : ''), 'aria-label': o.name,
+      style: { background: o.rainbow ? 'conic-gradient(#e84a5f, #ff8c42, #ffd23f, #3bceac, #3a86ff, #6a4c93, #c77dff, #e84a5f)' : o.classic ? 'linear-gradient(135deg, var(--fig), var(--pri-soft))' : `linear-gradient(135deg, ${o.top} 0 50%, ${o.bottom} 50% 100%)` },
+      onclick: () => { update(x => x.settings.outfit = k); syncLook(); paint(); } }, h('span', {}, o.name))));
+    skinRow.replaceChildren(...SKINS.map((c, i) => h('button', { class: 'swatch skin' + (st.skin === i ? ' on' : ''), 'aria-label': 'גוון עור ' + (i + 1), style: { background: c },
+      onclick: () => { update(x => x.settings.skin = i); syncLook(); paint(); } })));
+  };
+  paint();
+  return h('div', { class: 'look-picker' }, h('div', { class: 'label' }, 'בגדים'), outRow, h('div', { class: 'label' }, 'גוון עור'), skinRow);
+}
+function lookSheet() {
+  const prev = figure3d(byId.tree.pose, { cls: 'fig-look' });
+  const seq = ['tree', 'w2', 'downdog', 'dancer', 'child', 'upsalute']; let i = 0;
+  const loop = setInterval(() => prev.morph(byId[seq[++i % seq.length]].pose, 1300), 2600);
+  let close;
+  close = sheet(h('div', { class: 'col gap' }, h('div', { class: 'row between' }, h('h3', {}, '🎨 הדמות שלי'), h('button', { class: 'btn soft', onclick: () => close() }, 'סיום')), prev.el, lookPicker()),
+    { onClose: () => { clearInterval(loop); setTimeout(() => prev.dispose(), 300); } });
+}
+const lookBtn = () => use3d() ? h('button', { class: 'chip mode3d', 'aria-label': 'צבעי הדמות', onclick: lookSheet }, '🎨') : null;
 /** The large figure: 3D when enabled and supported, otherwise the 2D drawing. */
 const bigFig = (pose, opts = {}) => use3d() ? figure3d(pose, { ...opts, cls: (opts.cls || '') + ' fig3d-big' }) : figure(pose, opts);
 const view3dBtn = () => webglOK() ? h('button', { class: 'chip mode3d' + (use3d() ? ' on' : ''), 'aria-label': 'תצוגת תלת-ממד', onclick: () => { update(x => x.settings.fig3d = !x.settings.fig3d); render(); } }, use3d() ? '3D ✓' : '3D') : null;
@@ -37,7 +63,7 @@ function applyTheme() {
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 // ---------------------------------------------------------------- shell
-const TABS = [['home', 'בית', 'home'], ['flows', 'אימונים', 'flows'], ['poses', 'תנוחות', 'poses'], ['breathe', 'נשימה', 'breath'], ['progress', 'התקדמות', 'chart']];
+const TABS = [['home', 'בית', 'home'], ['flows', 'אימונים', 'flows'], ['poses', 'תנוחות', 'poses'], ['learn', 'ללמוד', 'book'], ['breathe', 'נשימה', 'breath'], ['progress', 'התקדמות', 'chart']];
 function shell(tab, ...content) {
   const main = h('main', { class: 'page' }, content);
   const nav = h('nav', { class: 'tabbar' }, TABS.map(([id, label, ic]) =>
@@ -186,6 +212,11 @@ function flowDetail(id) {
     warn && h('div', { class: 'banner warn' }, '🤰 במצב היריון: התנוחות המסומנות דורשות התאמה או החלפה. הקשיבי לגוף והתייעצי עם הרופאה או המדריכה.'),
     h('div', { class: 'label' }, 'אורך התרגול'),
     h('div', { class: 'chips' }, SCALES.map(([v, l]) => h('button', { class: 'chip' + (v === scale ? ' on' : ''), onclick: () => { sessionStorage.setItem('scale', v); render(); } }, l))),
+    h('div', { class: 'label' }, 'צליל רקע'),
+    (() => { const cur = localStorage.getItem('yoga-playamb') || 'none', row = h('div', { class: 'chips scroll' });
+      row.append(...Object.entries(AMBIENT).map(([k, l]) => h('button', { class: 'chip' + (k === cur ? ' on' : ''), onclick: e => {
+        localStorage.setItem('yoga-playamb', k); row.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); e.currentTarget.classList.add('on');
+      } }, l))); return row; })(),
     h('button', { class: 'btn primary wide big-cta', onclick: () => { unlock(); go(`#/play/${f.id}`); } }, icon('play'), 'מתחילות'),
     h('div', { class: 'steps' }, steps.map((s, i) => {
       const p = byId[s.id];
@@ -365,7 +396,7 @@ function poseDetail(id) {
   } }, icon('heart'));
   const done = totals().poseSet.has(id);
   shell('poses', header(p.he, '#/poses', favBtn),
-    h('section', { class: 'card pose-hero' }, h('div', { class: 'hero-tools' }, view3dBtn()), fig.el,
+    h('section', { class: 'card pose-hero' }, h('div', { class: 'hero-tools' }, view3dBtn(), lookBtn()), fig.el,
       h('div', { class: 'tags' }, h('span', { class: 'tag' }, CATS[p.cat]), h('span', { class: 'tag' }, LEVELS[p.level]), p.sided && h('span', { class: 'tag' }, 'שני הצדדים'), done && h('span', { class: 'tag ok' }, '✓ תרגלת')),
       h('div', { class: 'names' }, h('b', {}, p.sa), ' · ', p.en),
       p.focus?.length ? h('div', { class: 'focus-tags' }, p.focus.map(t => h('span', {}, '#' + (FOCUS_HE[t] || t)))) : null),
@@ -480,6 +511,92 @@ function countUp() {
   });
 }
 
+// ---------------------------------------------------------------- learn
+function learn() {
+  const done = S().learned || {}, n = Object.keys(done).length;
+  shell('learn', header('ללמוד', null, h('span', { class: 'count' }, `${n}/${LESSONS.length}`)),
+    h('a', { class: 'card quiz-cta', href: '#/quiz' }, h('span', { class: 'quiz-ic' }, '🧩'),
+      h('div', { class: 'grow' }, h('b', {}, 'משחק: איזו תנוחה זאת?'), h('small', {}, S().quizBest ? `השיא שלך: ${S().quizBest}/10` : '10 סבבים, 4 אפשרויות. כמה תזהי?')), icon('back', 'flip')),
+    h('h2', { class: 'sec' }, 'שיעורים קצרים'),
+    h('div', { class: 'list' }, LESSONS.map((l, i) => h('a', { class: 'card lesson-card' + (done[l.id] ? ' done' : ''), href: '#/lesson/' + l.id },
+      h('div', { class: 'lesson-ic' }, l.icon, done[l.id] ? h('i', {}, '✓') : null),
+      h('div', { class: 'grow' }, h('small', { class: 'muted' }, `שיעור ${i + 1} · ${l.minutes} דק׳ קריאה`), h('b', {}, l.title), h('small', {}, l.sub))))));
+}
+function lesson(id) {
+  const i = LESSONS.findIndex(x => x.id === id), l = LESSONS[i]; if (!l) return go('#/learn');
+  const block = ([k, v]) => {
+    if (k === 'h') return h('h2', { class: 'sec' }, v);
+    if (k === 'p') return h('p', { class: 'lesson-p' }, v);
+    if (k === 'li') return h('ul', { class: 'benefits' }, v.map(x => h('li', {}, x)));
+    if (k === 'tip') return h('div', { class: 'banner soft' }, '💡 ' + v);
+    if (k === 'pose') { const p = byId[v]; return p && h('a', { class: 'step', href: '#/pose/' + v }, figure(p.pose, { cls: 'fig-xs' }).el, h('div', { class: 'grow' }, h('b', {}, p.he), h('small', { class: 'muted' }, p.sa)), icon('back', 'flip')); }
+    if (k === 'flow') { const f = FLOWS.find(x => x.id === v); return f && flowCard(f); }
+    if (k === 'breath') { const b = BREATHS.find(x => x.id === v); return b && h('a', { class: 'card breath-card', href: '#/breathe/' + v }, h('div', { class: 'flow-ic tone-sky' }, b.icon), h('div', { class: 'grow' }, h('b', {}, b.name), h('small', {}, b.sub))); }
+    return null;
+  };
+  let right = 0, answered = 0;
+  const result = h('div');
+  const quiz = l.quiz.map((q, qi) => {
+    const opts = h('div', { class: 'q-opts' });
+    opts.append(...q.a.map((a, ai) => h('button', { class: 'q-opt', onclick: e => {
+      if (opts.dataset.done) return; opts.dataset.done = 1; answered++;
+      const ok = ai === q.ok; if (ok) right++;
+      e.currentTarget.classList.add(ok ? 'right' : 'wrong'); opts.children[q.ok].classList.add('right');
+      if (answered === l.quiz.length) {
+        const all = right === l.quiz.length;
+        if (all && !(S().learned || {})[l.id]) { update(x => { x.learned = x.learned || {}; x.learned[l.id] = Date.now(); }); const fresh = checkBadges(FLOWS.map(f => f.id)); confetti(110); if (fresh.length) toast('קיבלת תג חדש: ' + fresh[0].name); }
+        result.replaceChildren(h('div', { class: 'banner ' + (all ? 'gold' : 'soft') }, all ? '🎉 כל התשובות נכונות! השיעור סומן כהושלם' : `${right} מתוך ${l.quiz.length}. אפשר לקרוא שוב ולנסות מחדש`),
+          !all && h('button', { class: 'btn soft wide', onclick: () => render() }, 'לנסות שוב'));
+      }
+    } }, a)));
+    return h('div', { class: 'card q' }, h('b', {}, `${qi + 1}. ${q.q}`), opts);
+  });
+  const next = LESSONS[i + 1];
+  shell('learn', header(l.title, '#/learn'),
+    h('section', { class: 'card lesson-hero' }, h('div', { class: 'lesson-ic xl' }, l.icon), h('p', {}, l.sub), h('div', { class: 'meta' }, h('span', {}, icon('clock'), `${l.minutes} דק׳ קריאה`))),
+    h('article', { class: 'lesson' }, l.body.map(block)),
+    h('h2', { class: 'sec' }, '🧩 בדיקה קטנה'), ...quiz, result,
+    next ? h('a', { class: 'btn ghost wide', href: '#/lesson/' + next.id }, 'לשיעור הבא: ' + next.title, icon('back', 'flip')) : h('a', { class: 'btn ghost wide', href: '#/learn' }, 'לכל השיעורים'));
+}
+// Pose quiz: a figure, four names, ten rounds.
+function quizGame() {
+  const pool = POSES.filter(p => p.level <= 2), pickN = (arr, n) => [...arr].sort(() => Math.random() - .5).slice(0, n);
+  // distractors must look clearly different, otherwise e.g. easy pose and half lotus are a coin toss
+  const KEYS = ['t', 'h', 'ua1', 'fa1', 'ua2', 'fa2', 'th1', 'sh1', 'th2', 'sh2'];
+  const far = (a, b) => KEYS.reduce((d, k) => d + Math.abs((a.pose[k] ?? BASE[k]) - (b.pose[k] ?? BASE[k])), 0) > 220;
+  const rounds = pickN(pool, 10); let r = 0, score = 0, streakQ = 0;
+  const fig = bigFig(rounds[0].pose, { cls: 'fig-quiz' });
+  const head = h('div', { class: 'row between quiz-head' }), opts = h('div', { class: 'q-opts grid' }), fb = h('div', { class: 'quiz-fb' });
+  const round = () => {
+    const p = rounds[r], others = pool.filter(x => x.id !== p.id && far(x, p));
+    const choices = pickN([p, ...pickN(others.filter(x => x.cat === p.cat), 2), ...pickN(others.filter(x => x.cat !== p.cat), 3)].filter((x, i, a) => a.indexOf(x) === i), 4);
+    if (!choices.includes(p)) choices[0] = p;
+    const shuffled = pickN(choices, 4);
+    head.replaceChildren(h('b', {}, `סבב ${r + 1}/10`), h('span', { class: 'muted' }, `⭐ ${score}` + (streakQ > 1 ? ` · 🔥 ${streakQ}` : '')));
+    fig.morph(p.pose, 900); fb.textContent = '';
+    opts.replaceChildren(...shuffled.map(c => h('button', { class: 'q-opt', onclick: e => {
+      if (opts.dataset.done) return; opts.dataset.done = 1;
+      const ok = c === p; if (ok) { score++; streakQ++; } else streakQ = 0;
+      e.currentTarget.classList.add(ok ? 'right' : 'wrong'); [...opts.children].find(b => b.textContent === p.he).classList.add('right');
+      fb.textContent = ok ? ['נכון! 🌟', 'יפה מאוד!', 'בדיוק!', 'מעולה!'][Math.floor(Math.random() * 4)] : `זו ${p.he} (${p.sa})`;
+      head.lastChild.textContent = `⭐ ${score}` + (streakQ > 1 ? ` · 🔥 ${streakQ}` : '');
+      setTimeout(() => { delete opts.dataset.done; r++; if (r < rounds.length) round(); else end(); }, ok ? 900 : 1900);
+    } }, c.he)));
+  };
+  const end = () => {
+    const best = score > (S().quizBest || 0);
+    if (best) update(x => x.quizBest = score);
+    const fresh = checkBadges(FLOWS.map(f => f.id));
+    confetti(score >= 8 ? 160 : 70);
+    app.querySelector('.quiz-body').replaceChildren(h('div', { class: 'card center quiz-end' }, h('div', { class: 'xl' }, score >= 9 ? '🏆' : score >= 7 ? '🌟' : score >= 4 ? '🌱' : '💪'),
+      h('h2', {}, `${score} מתוך 10`), h('p', { class: 'muted' }, best ? 'שיא חדש!' : `השיא שלך: ${S().quizBest}`),
+      fresh.length ? h('div', { class: 'banner gold' }, 'תג חדש: ' + fresh[0].icon + ' ' + fresh[0].name) : null,
+      h('button', { class: 'btn primary wide', onclick: () => render() }, 'עוד משחק'), h('a', { class: 'btn ghost wide', href: '#/learn' }, 'חזרה')));
+  };
+  shell('learn', header('איזו תנוחה זאת?', '#/learn'), h('div', { class: 'quiz-body col gap' }, head, h('section', { class: 'card quiz-stage' }, fig.el), opts, fb));
+  round();
+}
+
 // ---------------------------------------------------------------- settings
 function settings() {
   const s = S().settings;
@@ -508,6 +625,8 @@ function settings() {
     tog('prenatal', 'מצב היריון', 'מסמן תנוחות שדורשות התאמה. לא תחליף להתייעצות עם הרופאה'),
     h('h2', { class: 'sec' }, 'מראה'),
     webglOK() ? tog('fig3d', 'דמות בתלת-ממד', 'דמות תלת-ממדית שאפשר לסובב באצבע, בנגן ובדף התנוחה. כבי אם המכשיר איטי') : null,
+    webglOK() ? h('section', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, '🎨 הדמות שלי'), h('button', { class: 'btn soft', onclick: lookSheet }, 'תצוגה')), lookPicker()) : null,
+    webglOK() ? tog('particles', 'נקודות אור', 'חלקיקים צבעוניים שמרחפים סביב הדמות ונושמים איתה') : null,
     h('div', { class: 'chips' }, [['auto', 'אוטומטי'], ['light', 'בהיר'], ['dark', 'כהה']].map(([v, l]) => h('button', { class: 'chip' + (s.theme === v ? ' on' : ''), onclick: () => { update(x => x.settings.theme = v); applyTheme(); render(); } }, l))),
     h('h2', { class: 'sec' }, 'תזכורת'),
     h('p', { class: 'muted small' }, 'מוסיפה ללוח השנה שלך תזכורת יומית קבועה לתרגל.'),
@@ -549,6 +668,9 @@ function render() {
     case 'builder': r = builder(arg); break;
     case 'program': r = programDetail(arg); break;
     case 'make': r = makePage(); break;
+    case 'learn': r = learn(); break;
+    case 'lesson': r = lesson(arg); break;
+    case 'quiz': r = quizGame(); break;
     case 'poses': r = poses(); break;
     case 'pose': r = poseDetail(arg); break;
     case 'breathe': r = arg ? breathSetup(arg) : breathe(); break;

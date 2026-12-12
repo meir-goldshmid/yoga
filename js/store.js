@@ -3,7 +3,7 @@ const KEY = 'yoga-gift-v1';
 const DEFAULTS = {
   v: 1,
   profile: { name: '', since: null, welcomed: false },
-  settings: { voice: true, sounds: true, vibrate: true, theme: 'auto', fig3d: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
+  settings: { voice: true, sounds: true, vibrate: true, theme: 'auto', fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
   log: [],          // { id, ts, kind: 'flow'|'breath'|'meditate', title, ref, minutes, poses: [], mood, note }
   custom: [],       // { id, name, steps: [[poseId, sec]] }
   favs: [],
@@ -11,6 +11,8 @@ const DEFAULTS = {
   intention: { date: '', text: '' },
   programs: {},     // id -> { start: ts, done: { dayIndex: ts } }
   gens: 0,          // practices made with the generator
+  learned: {},      // lessonId -> timestamp (quiz passed)
+  quizBest: 0,      // best score in the pose quiz (out of 10)
 };
 
 let state;
@@ -114,6 +116,9 @@ export const BADGES = [
   { id: 'prog1', icon: '📅', name: 'יום בתוכנית', desc: 'השלמת יום ראשון בתוכנית', test: t => t.progDays >= 1 },
   { id: 'progdone', icon: '🎓', name: 'בוגרת', desc: 'סיימת תוכנית שלמה', test: t => t.progDone >= 1 },
   { id: 'gen', icon: '🎲', name: 'הפתעה', desc: 'תרגלת שיעור שנבנה בשבילך', test: t => t.gens >= 1 },
+  { id: 'learn1', icon: '📖', name: 'סקרנית', desc: 'סיימת שיעור עיוני ראשון', test: t => t.learned >= 1 },
+  { id: 'learn10', icon: '🎓', name: 'יודעת הכל', desc: 'סיימת את כל השיעורים העיוניים', test: t => t.learned >= 10 },
+  { id: 'quiz8', icon: '🧠', name: 'עין חדה', desc: '8 מתוך 10 במשחק התנוחות', test: t => t.quizBest >= 8 },
   { id: 'breath5', icon: '🫁', name: 'אמנית הנשימה', desc: '5 סוגי נשימה שונים', test: t => t.breathKinds >= 5 },
 ];
 
@@ -130,6 +135,7 @@ export function checkBadges(flowIds) {
   const ctx = { ...t, best: bestStreak(), kinds, early: state.log.some(e => hm(e) < 450), late: state.log.some(e => hm(e) >= 1290),
     allFlows: flowIds.every(id => done.has(id)), bestDay: Math.max(0, ...Object.values(minutesByDay())),
     progDays: Object.values(state.programs).reduce((a, p) => a + Object.keys(p.done || {}).length, 0), progDone: progDone(), gens: state.gens || 0,
+    learned: Object.keys(state.learned || {}).length, quizBest: state.quizBest || 0,
     breathKinds: new Set(state.log.filter(e => e.kind === 'breath').map(e => e.ref)).size, custom: state.custom.length, goalWeeks: goalWeeks(), goalNow: week().min >= state.settings.goalMin };
   const fresh = [];
   for (const b of BADGES) if (!state.badges[b.id] && b.test(ctx)) { state.badges[b.id] = Date.now(); fresh.push(b); }
