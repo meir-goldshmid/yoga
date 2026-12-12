@@ -25,7 +25,7 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 function solve(q) {
   const st = (o, a, l) => [o[0] + Math.sin(rad(a)) * l, o[1] - Math.cos(rad(a)) * l];
   const pelvis = [0, 0], neck = st(pelvis, q.t, L.torso);
-  const head = st(neck, q.h, L.neck * .7 + L.head * .9), neckTop = st(neck, q.h, L.neck * .7);
+  const head = st(neck, q.h, L.neck * .42 + L.head * .92), neckTop = st(neck, q.h, L.neck * .42);
   const d = [(neck[0] - pelvis[0]) / L.torso, (neck[1] - pelvis[1]) / L.torso];
   // Positive c rounds the back: in 2D the control point moved toward the figure's back; mirror that here (y flipped).
   const ctrl = [(pelvis[0] + neck[0]) / 2 - d[1] * q.c * K, (pelvis[1] + neck[1]) / 2 + d[0] * q.c * K];
@@ -63,7 +63,7 @@ export function setLook(l) { look = { ...look, ...l }; lookListeners.forEach(f =
 export const getLook = () => look;
 
 // Torso cross-section along the spine: [s, half-depth, half-width]
-const TORSO = [[0, .1, .15], [.12, .1, .155], [.25, .09, .135], [.38, .083, .122], [.5, .086, .13], [.62, .096, .15], [.74, .104, .165], [.84, .1, .17], [.93, .08, .13], [1, .05, .06]];
+const TORSO = [[0, .1, .155], [.12, .102, .162], [.25, .088, .13], [.38, .078, .112], [.5, .082, .122], [.62, .094, .145], [.74, .1, .158], [.84, .096, .165], [.93, .078, .128], [1, .05, .06]];
 
 export function figure3d(pose = {}, { mirror = false, cls = '', interactive = true, still = false } = {}) {
   const el = document.createElement('div');
@@ -136,7 +136,7 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       if (o.classic) matMat.color.lerp(new T.Color(css('--bg') || '#fff'), .25);
       paintTorso && paintTorso(); rainbowRoles && rainbowRoles();
       for (const k in roleMats) roleMats[k].color.copy(roleColor(k));
-      eyeMat.visible = blushMat.visible = !o.classic;
+      eyeMat.visible = blushMat.visible = lipMat.visible = !o.classic; brows.forEach(b => b.visible = !o.classic);
       el.style.setProperty('--g1', o.glow[0]); el.style.setProperty('--g2', o.glow[1] || o.glow[0]);
       paintParticles && paintParticles();
     };
@@ -202,14 +202,22 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       }
       return TORSO[TORSO.length - 1].slice(1);
     };
-    const neckM = limb(L.neck, .056, .047), head = ball(L.head * .9), bun = ball(.05, hairMat);
+    const neckM = limb(L.neck, .062, .05), head = ball(L.head * .9), bun = ball(.05, hairMat);
     // hair: a cap over the back and top of the head, plus the bun
     const capGeo = G(new T.SphereGeometry(1, 28, 18, 0, Math.PI)), hairCap = mesh(capGeo, hairMat); hairCap.scale.setScalar(L.head * .96);
     head.scale.set(L.head * .88, L.head * .95, L.head * .84);
     const nose = ball(.012), ears = [ball(.016), ball(.016)];
     roles.push([nose, 'skin', false], [ears[0], 'skin', false], [ears[1], 'skin', false]);
     const eyes = [ball(.0075, eyeMat), ball(.0075, eyeMat)], blush = [ball(.012, blushMat), ball(.012, blushMat)];
+    const arcGeo = (r, tube) => G(new T.TorusGeometry(r, tube, 6, 14, Math.PI));
+    const browMat = hairMat, lipMat = M(new T.MeshStandardMaterial({ color: 0xb8505a, roughness: .5 }));
+    const brows = [new T.Mesh(arcGeo(.011, .0022), browMat), new T.Mesh(arcGeo(.011, .0022), browMat)], smile = new T.Mesh(arcGeo(.012, .0024), lipMat);
+    [...brows, smile].forEach(m => body.add(m));
+    const TAIL = 7, tail = [...Array(TAIL)].map((_, i) => ball(.032 - i * .003, hairMat)), tailP = [], tailQ = [];
+    tail.forEach(t => roles.push([t, 'hair', false]));
+    const faceQ = new T.Quaternion(), flipZ = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI), basis = new T.Matrix4();
     [...eyes, ...blush].forEach(e => { e.castShadow = false; });
+    let headR = 0;
     const girdle = limb(SH_Z * 2, .05, .05), hips = limb(HIP_Z * 2, .07, .07);
     const parts = {};
     for (const s of [1, 2]) {
@@ -234,6 +242,22 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
 
     const v = (p, z = 0) => new T.Vector3(p[0], p[1], z);
     let breathT = 0, blinkT = Math.random() * 4;
+    const tailAnchor = new T.Vector3();
+    // the ponytail: a short chain of hair beads with verlet physics, so it swings and settles after each move
+    function stepTail(dt, note) {
+      const seg = .024, g = -9.8 * dt * dt;
+      if (!tailP.length) for (let i = 0; i < TAIL; i++) { tailP.push(tailAnchor.clone().add(new T.Vector3(0, -seg * i, 0))); tailQ.push(tailP[i].clone()); }
+      for (let i = 1; i < TAIL; i++) { const p = tailP[i], q = tailQ[i]; tmpD.subVectors(p, q).multiplyScalar(.9); q.copy(p); p.add(tmpD); p.y += g; }
+      for (let it = 0; it < 4; it++) {
+        tailP[0].copy(tailAnchor);
+        for (let i = 1; i < TAIL; i++) {
+          const a = tailP[i - 1], b = tailP[i]; tmpD.subVectors(b, a); const d = tmpD.length() || 1e-5; b.copy(a).addScaledVector(tmpD, seg / d);
+          tmpD.subVectors(b, head.position); const dh = tmpD.length(), min = headR + .028;           // stay outside the head
+          if (dh < min) b.copy(head.position).addScaledVector(tmpD, min / (dh || 1));
+        }
+      }
+      for (let i = 0; i < TAIL; i++) { tail[i].position.copy(tailP[i]); note(tailP[i], .03); }
+    }
     function draw(q) {
       const br = still ? 0 : Math.sin(breathT) * .012;
       if (!still) { q = { ...q, ua1: q.ua1 - br * 40, ua2: q.ua2 - br * 40, h: q.h + Math.sin(breathT - .6) * .8, t: q.t + Math.sin(breathT * .5) * .5 * (Math.abs(q.th1 - 0) < 25 && Math.abs(q.th2 - 0) < 25 ? 1 : 0) }; }
@@ -251,7 +275,7 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         if (x > 1) { const f = (x - 1) / CAP1; cx += tx * (x - 1) * .6; cy += ty * (x - 1) * .6; k = Math.sqrt(Math.max(0, 1 - f * f)); }
         const chest = s > .5 && s < .95 ? 1 + br * 2.4 * Math.sin((s - .5) / .45 * Math.PI) : 1;
         dpt *= k * chest; w *= k * (1 + br * .6);
-        const nx = ty, ny = -tx, fwd = s > .55 && s < .92 ? .012 * Math.sin((s - .55) / .37 * Math.PI) : 0;
+        const nx = ty, ny = -tx, fwd = s > .58 && s < .88 ? .026 * Math.pow(Math.sin((s - .58) / .3 * Math.PI), 1.5) : 0;
         for (let r = 0; r < RING; r++) {
           const th = r / RING * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), o = (i * RING + r) * 3;
           const dd = dpt + (c > 0 ? fwd * c : 0);
@@ -265,7 +289,7 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       head.position.copy(v(j.head)); note(head.position, L.head);
       // a hair bun at the back of the head
       const fx = Math.sin(j.hFront), fy = -Math.cos(j.hFront), ux = Math.sin(j.hUp), uy = -Math.cos(j.hUp);
-      bun.position.set(j.head[0] - fx * .095 + ux * .03, j.head[1] - fy * .095 + uy * .03, 0); note(bun.position, .05);
+      bun.position.set(j.head[0] - fx * .085 + ux * .045, j.head[1] - fy * .085 + uy * .045, 0); note(bun.position, .05); bun.scale.setScalar(.04);
       hairCap.position.copy(head.position).addScaledVector(tmpA.set(-fx, -fy, 0), .006);
       hairCap.quaternion.setFromUnitVectors(ZAX, tmpB.set(-fx + ux * .75, -fy + uy * .75, 0).normalize());
       const R = L.head * .9;
@@ -279,6 +303,15 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         tmpB.set(fx * .88 - ux * .18, fy * .88 - uy * .18, zz * .55).normalize();
         blush[i].position.copy(head.position).addScaledVector(tmpB, R * .93); blush[i].scale.set(.012, .008, .012);
       }
+      // a face frame: x across the face, y up the head, z out of the face; arcs lie flat on it
+      basis.makeBasis(tmpA.set(0, 0, -1), tmpB.set(ux, uy, 0), tmpD.set(fx, fy, 0)); faceQ.setFromRotationMatrix(basis);
+      for (const [i, zz] of [[0, 1], [1, -1]]) {
+        tmpB.set(fx * .8 + ux * .36, fy * .8 + uy * .36, zz * .4).normalize();
+        brows[i].position.copy(head.position).addScaledVector(tmpB, R * .99); brows[i].quaternion.copy(faceQ);
+      }
+      tmpB.set(fx * .9 - ux * .34, fy * .9 - uy * .34, 0).normalize();
+      smile.position.copy(head.position).addScaledVector(tmpB, R * .93); smile.quaternion.copy(faceQ).multiply(flipZ);
+      headR = R; tailAnchor.copy(bun.position).addScaledVector(tmpA.set(-fx, -fy, 0), .02);
       place(girdle, v(shP, -SH_Z * .8), v(shP, SH_Z * .8));
       place(hips, v(j.pelvis, -HIP_Z), v(j.pelvis, HIP_Z));
       for (const s of [1, 2]) {
@@ -293,6 +326,7 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         tmpB.subVectors(A, Tt).normalize(); P.heel.position.copy(A).addScaledVector(tmpB, .022); P.heel.position.y -= .012; P.heel.scale.set(.032, .028, .03);
         note(E, .04); note(W, .04); note(P.hand.position, .045); note(Kn, .055); note(A, .04); note(Tt, .03); note(H, .075);
       }
+      stepTail(lastDt, note);
       body.position.set(-(minX + maxX) / 2, -minY, 0);
       // the contact shadow spreads with what touches the floor: wide when lying down, small when standing
       const lowW = Math.max(.25, (maxX - minX)), flat = Math.max(0, 1 - (maxY - minY) / 1.6);
@@ -301,7 +335,7 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     }
 
     // camera orbit
-    const BASE_YAW = .32, BASE_PITCH = .16;
+    const BASE_YAW = .62, BASE_PITCH = .14;
     let yaw = BASE_YAW, pitch = BASE_PITCH, dragging = false, lastX = 0, lastY = 0, lastTouch = 0, idleAt = 0, zoom = 1;
     let fitW = 1, fitH = 1.7, lastTap = 0;
     if (interactive) {
@@ -350,12 +384,12 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     let curDist = 4, raf = 0, attached = false, lastNow = performance.now();
     // ease in-out with a whisper of overshoot, so the body settles into a pose instead of stopping dead
     const ease = x => { const c1 = .7, c2 = c1 * 1.525; return x < .5 ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2 : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2; };
-    let swing = 0;
+    let swing = 0, lastDt = 1 / 60;
     function frame(now) {
       raf = requestAnimationFrame(frame);
       if (!el.isConnected) { if (attached) dispose(); return; }
       attached = true;
-      const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+      const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now; lastDt = dt;
       if (!visible || document.hidden) return;
       resize();
       if (dur) {
@@ -375,10 +409,10 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       // gentle idle sway when nobody is touching it
       if (!dragging && !still && now - lastTouch > 2500) {
         idleAt += dt;
-        const goalYaw = BASE_YAW + Math.sin(idleAt * .35) * .45;
+        const goalYaw = BASE_YAW + Math.sin(idleAt * .3) * .32;
         yaw += (goalYaw - yaw) * Math.min(1, dt * .8); pitch += (BASE_PITCH - pitch) * Math.min(1, dt * .8);
       }
-      const yawNow = yaw + swing;
+      const yawNow = (yaw + swing) * (mir ? -1 : 1);
       const vfov = rad(cam.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect);
       const need = Math.max((fitH + .35) / 2 / Math.tan(vfov / 2), (Math.max(fitW, .9) + .35) / 2 / Math.tan(hfov / 2)) * zoom;
       curDist += (need - curDist) * Math.min(1, dt * 3);
