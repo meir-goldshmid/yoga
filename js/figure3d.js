@@ -8,6 +8,8 @@ const L = Object.fromEntries(Object.entries(L2).map(([k, v]) => [k, v * K]));
 const KEYS = ['t', 'h', 'c', 'ua1', 'fa1', 'ua2', 'fa2', 'th1', 'sh1', 'th2', 'sh2', 'f1', 'f2'];
 const rad = a => a * Math.PI / 180;
 const SH_Z = .165, HIP_Z = .085;
+// how far behind the trunk each joint starts moving during a transition (fraction of the transition), so motion flows outward
+const LAG = { t: 0, c: .03, h: .1, ua1: .06, ua2: .09, th1: .04, th2: .07, fa1: .14, fa2: .17, sh1: .11, sh2: .14, f1: .2, f2: .22 };
 
 let threeP = null;
 const loadThree = () => threeP || (threeP = import('./vendor/three.module.js'));
@@ -108,10 +110,12 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     const G = g => (geos.push(g), g), M = m => (mats.push(m), m);
     // One material per role; far-side limbs get a slightly darker copy so the two sides read apart.
     const roleMats = {}, roles = [];
-    const RM = role => roleMats[role] || (roleMats[role] = M(new T.MeshStandardMaterial({ roughness: role.startsWith('skin') ? .55 : .7, metalness: 0 })));
+    const RM = role => roleMats[role] || (roleMats[role] = M(role.startsWith('skin') || role.startsWith('hair')
+      ? new T.MeshPhysicalMaterial({ roughness: role.startsWith('hair') ? .45 : .52, sheen: .35, sheenRoughness: .6, sheenColor: new T.Color(role.startsWith('hair') ? 0x8a6a55 : 0xffd2c2) })
+      : new T.MeshPhysicalMaterial({ roughness: .78, sheen: 1, sheenRoughness: .45, sheenColor: new T.Color(0xffffff).multiplyScalar(.35) })));
     const bodyMat = RM('skin'), farMat = RM('skin~');
     const hairMat = RM('hair'), matMat = M(new T.MeshStandardMaterial({ roughness: .95 }));
-    const torsoMat = M(new T.MeshStandardMaterial({ roughness: .68, vertexColors: true }));
+    const torsoMat = M(new T.MeshPhysicalMaterial({ roughness: .74, vertexColors: true, sheen: .9, sheenRoughness: .45, sheenColor: new T.Color(0x595959) }));
     const eyeMat = M(new T.MeshStandardMaterial({ color: 0x2a1d18, roughness: .4 })), blushMat = M(new T.MeshStandardMaterial({ color: 0xff8f8f, roughness: .9, transparent: true, opacity: .35 }));
     const roleColor = role => {
       const o = OUTFITS[look.outfit] || OUTFITS.sage, far = role.endsWith('~'), r = role.replace('~', '');
@@ -147,12 +151,23 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     const mat = new T.Mesh(G(new T.ExtrudeGeometry(mShape, { depth: .008, bevelEnabled: true, bevelThickness: .003, bevelSize: .004, bevelSegments: 2, curveSegments: 6 })), matMat);
     mat.rotation.x = -Math.PI / 2; mat.position.y = .003; mat.receiveShadow = true; scene.add(mat);
 
+    const blobC = document.createElement('canvas'); blobC.width = blobC.height = 128;
+    { const g = blobC.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.5, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }
+    const blobTex = new T.CanvasTexture(blobC); mats.push(blobTex);
+    const blob = new T.Mesh(G(new T.PlaneGeometry(1, 1)), M(new T.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .55 })));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = .013; scene.add(blob);
     const outer = new T.Group(), body = new T.Group(); outer.add(body); scene.add(outer);
     const sphere = G(new T.SphereGeometry(1, 28, 20));
     const mesh = (geo, m = bodyMat) => { const x = new T.Mesh(geo, m); x.castShadow = true; x.receiveShadow = true; body.add(x); return x; };
     const ball = (r, m) => { const x = mesh(sphere, m); x.scale.setScalar(r); return x; };
     const ZAX = new T.Vector3(0, 0, 1), UP = new T.Vector3(0, 1, 0), tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpD = new T.Vector3();
-    const limb = (len, r0, r1, m) => { const g = G(new T.CylinderGeometry(r1, r0, 1, 20, 1, true)); const x = mesh(g, m); x.userData.len = len; return x; };
+    // limbs follow a muscle profile from the near joint (y=-.5) to the far one (y=+.5): r(f) * radius at that end
+    const lathe = (r0, r1, bulge = 0, at = .35) => {
+      const pts = [];
+      for (let i = 0; i <= 14; i++) { const f = i / 14, r = r0 + (r1 - r0) * f, b = bulge * Math.exp(-Math.pow((f - at) / .28, 2)); pts.push(new T.Vector2(r * (1 + b), f - .5)); }
+      return G(new T.LatheGeometry(pts, 20));
+    };
+    const limb = (len, r0, r1, m, bulge = 0, at = .35) => { const x = mesh(bulge ? lathe(r0, r1, bulge, at) : G(new T.CylinderGeometry(r1, r0, 1, 20, 1, true)), m); x.userData.len = len; return x; };
     const place = (x, a, b) => {
       tmpD.subVectors(b, a); const len = tmpD.length() || 1e-4;
       x.position.addVectors(a, b).multiplyScalar(.5); x.quaternion.setFromUnitVectors(UP, tmpD.divideScalar(len)); x.scale.set(1, len, 1);
@@ -190,6 +205,9 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     const neckM = limb(L.neck, .056, .047), head = ball(L.head * .9), bun = ball(.05, hairMat);
     // hair: a cap over the back and top of the head, plus the bun
     const capGeo = G(new T.SphereGeometry(1, 28, 18, 0, Math.PI)), hairCap = mesh(capGeo, hairMat); hairCap.scale.setScalar(L.head * .96);
+    head.scale.set(L.head * .88, L.head * .95, L.head * .84);
+    const nose = ball(.012), ears = [ball(.016), ball(.016)];
+    roles.push([nose, 'skin', false], [ears[0], 'skin', false], [ears[1], 'skin', false]);
     const eyes = [ball(.0075, eyeMat), ball(.0075, eyeMat)], blush = [ball(.012, blushMat), ball(.012, blushMat)];
     [...eyes, ...blush].forEach(e => { e.castShadow = false; });
     const girdle = limb(SH_Z * 2, .05, .05), hips = limb(HIP_Z * 2, .07, .07);
@@ -197,12 +215,13 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
     for (const s of [1, 2]) {
       const m = s === 1 ? bodyMat : farMat;
       parts[s] = {
-        ua: limb(L.ua, .047, .037, m), fa: limb(L.fa, .036, .027, m), th: limb(L.th, .074, .052, m), sh: limb(L.sh, .052, .037, m), ft: limb(L.foot, .036, .026, m),
+        ua: limb(L.ua, .045, .034, m, .14, .3), fa: limb(L.fa, .035, .025, m, .12, .25), th: limb(L.th, .074, .047, m, .1, .3), sh: limb(L.sh, .05, .033, m, .2, .28), ft: limb(L.foot, .034, .024, m),
         jS: ball(.05, m), jE: ball(.037, m), jW: ball(.03, m), hand: ball(.038, m), jH: ball(.075, m), jK: ball(.053, m), jA: ball(.039, m), toe: ball(.027, m),
       };
-      parts[s].hand.scale.set(.03, .045, .022);
+      parts[s].hand.scale.set(.028, .048, .02);
+      parts[s].thumb = ball(.015, m); parts[s].thumb.scale.set(.012, .024, .012); parts[s].heel = ball(.03, m);
       const P = parts[s], far = s === 2, rb = OUTFITS[look.outfit]?.rainbow;
-      roles.push([P.ua, 'top', far], [P.jS, 'top', far], [P.fa, 'skin', far], [P.jE, 'skin', far], [P.jW, 'skin', far], [P.hand, 'skin', far],
+      roles.push([P.ua, 'top', far], [P.jS, 'top', far], [P.fa, 'skin', far], [P.jE, 'skin', far], [P.jW, 'skin', far], [P.hand, 'skin', far], [P.thumb, 'skin', far], [P.heel, 'skin', far],
         [P.th, 'bottom', far], [P.jH, 'bottom', far], [P.jK, 'bottom', far], [P.sh, 'bottom', far], [P.jA, 'skin', far], [P.ft, 'skin', far], [P.toe, 'skin', far]);
     }
     roles.push([neckM, 'skin', false], [head, 'skin', false], [girdle, 'top', false], [hips, 'bottom', false], [bun, 'hair', false], [hairCap, 'hair', false]);
@@ -214,9 +233,11 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       } };
 
     const v = (p, z = 0) => new T.Vector3(p[0], p[1], z);
-    let breathT = 0;
+    let breathT = 0, blinkT = Math.random() * 4;
     function draw(q) {
-      const j = solve(q), br = still ? 0 : Math.sin(breathT) * .012;
+      const br = still ? 0 : Math.sin(breathT) * .012;
+      if (!still) { q = { ...q, ua1: q.ua1 - br * 40, ua2: q.ua2 - br * 40, h: q.h + Math.sin(breathT - .6) * .8, t: q.t + Math.sin(breathT * .5) * .5 * (Math.abs(q.th1 - 0) < 25 && Math.abs(q.th2 - 0) < 25 ? 1 : 0) }; }
+      const j = solve(q);
       // torso: overlapping ellipsoids along the spine curve
       let minY = Infinity, minX = Infinity, maxX = -Infinity, maxY = -Infinity;
       const note = (p, r) => { minY = Math.min(minY, p.y - r); maxY = Math.max(maxY, p.y + r); minX = Math.min(minX, p.x - r); maxX = Math.max(maxX, p.x + r); };
@@ -248,9 +269,13 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       hairCap.position.copy(head.position).addScaledVector(tmpA.set(-fx, -fy, 0), .006);
       hairCap.quaternion.setFromUnitVectors(ZAX, tmpB.set(-fx + ux * .75, -fy + uy * .75, 0).normalize());
       const R = L.head * .9;
+      head.quaternion.setFromUnitVectors(UP, tmpA.set(ux, uy, 0).normalize());
+      nose.position.copy(head.position).addScaledVector(tmpA.set(fx, fy, 0), R * .97).addScaledVector(tmpB.set(ux, uy, 0), -R * .05); nose.scale.set(.011, .016, .01);
+      for (const [i, zz] of [[0, 1], [1, -1]]) { ears[i].position.copy(head.position).addScaledVector(tmpA.set(-fx * .12, -fy * .12, zz * .93), R); ears[i].scale.set(.012, .02, .008); }
+      const blink = (blinkT % 4.2) < .12 ? .15 : 1;
       for (const [i, zz] of [[0, 1], [1, -1]]) {
         tmpB.set(fx * .9 + ux * .12, fy * .9 + uy * .12, zz * .4).normalize();
-        eyes[i].position.copy(head.position).addScaledVector(tmpB, R * .99); eyes[i].scale.set(.0075, .0045, .0075);
+        eyes[i].position.copy(head.position).addScaledVector(tmpB, R * .99); eyes[i].scale.set(.0075, .0045 * blink, .0075);
         tmpB.set(fx * .88 - ux * .18, fy * .88 - uy * .18, zz * .55).normalize();
         blush[i].position.copy(head.position).addScaledVector(tmpB, R * .93); blush[i].scale.set(.012, .008, .012);
       }
@@ -262,10 +287,16 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         const H = v(j.pelvis, z * HIP_Z), Kn = v(j['k' + s], z * HIP_Z), A = v(j['a' + s], z * HIP_Z), Tt = v(j['t' + s], z * HIP_Z);
         place(P.ua, S, E); place(P.fa, E, W); place(P.th, H, Kn); place(P.sh, Kn, A); place(P.ft, A, Tt);
         P.jS.position.copy(S); P.jE.position.copy(E); P.jW.position.copy(W); P.jH.position.copy(H); P.jK.position.copy(Kn); P.jA.position.copy(A); P.toe.position.copy(Tt);
-        tmpA.subVectors(W, E).normalize(); P.hand.position.copy(W).addScaledVector(tmpA, .04); P.hand.quaternion.setFromUnitVectors(UP, tmpA);
+        tmpA.subVectors(W, E).normalize(); P.hand.position.copy(W).addScaledVector(tmpA, .042); P.hand.quaternion.setFromUnitVectors(UP, tmpA);
+        // thumb on the inner side of the palm; heel just behind the ankle, away from the toes
+        P.thumb.position.copy(W).addScaledVector(tmpA, .03); P.thumb.position.z -= z * .022; P.thumb.quaternion.copy(P.hand.quaternion);
+        tmpB.subVectors(A, Tt).normalize(); P.heel.position.copy(A).addScaledVector(tmpB, .022); P.heel.position.y -= .012; P.heel.scale.set(.032, .028, .03);
         note(E, .04); note(W, .04); note(P.hand.position, .045); note(Kn, .055); note(A, .04); note(Tt, .03); note(H, .075);
       }
       body.position.set(-(minX + maxX) / 2, -minY, 0);
+      // the contact shadow spreads with what touches the floor: wide when lying down, small when standing
+      const lowW = Math.max(.25, (maxX - minX)), flat = Math.max(0, 1 - (maxY - minY) / 1.6);
+      blob.scale.set(lowW * (.75 + flat * .4), .55 + flat * .2, 1); blob.material.opacity = .32 + flat * .25;
       return { w: maxX - minX, h: maxY - minY };
     }
 
@@ -328,8 +359,8 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
       if (!visible || document.hidden) return;
       resize();
       if (dur) {
-        const x = Math.min(1, (now - t0) / dur), e = ease(x), q = {};
-        for (const k of KEYS) q[k] = from[k] + (to[k] - from[k]) * e;
+        const x = Math.min(1, (now - t0) / dur), q = {};
+        for (const k of KEYS) { const d = LAG[k] || 0, xk = Math.max(0, Math.min(1, (x - d) / (1 - .22))); q[k] = from[k] + (to[k] - from[k]) * ease(xk); }
         cur = q; swing = Math.sin(x * Math.PI) * .28; if (x >= 1) { cur = to; dur = 0; swing = 0; resolveMorph && resolveMorph(); resolveMorph = null; }
       }
       if (motes.visible) {
@@ -337,7 +368,7 @@ export function figure3d(pose = {}, { mirror = false, cls = '', interactive = tr
         for (let i = 0; i < NP; i++) { pa[i * 3 + 1] += pSpd[i] * dt * lift; pa[i * 3] += Math.sin(now / 1500 + i) * dt * .02; if (pa[i * 3 + 1] > 2.1) { pa[i * 3 + 1] = 0; pa[i * 3] = (Math.random() - .5) * 2.4; } }
         pGeo.attributes.position.needsUpdate = true; pMat.size = .06 + Math.sin(breathT) * .012;
       }
-      breathT += dt * (Math.PI * 2 / 6);
+      breathT += dt * (Math.PI * 2 / 6); blinkT += dt;
       outer.scale.x = mir ? -1 : 1;
       const size = draw(cur);
       fitW += (size.w - fitW) * Math.min(1, dt * 3); fitH += (size.h - fitH) * Math.min(1, dt * 3);

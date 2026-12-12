@@ -1,5 +1,6 @@
 // Builds a sensible practice from the pose library: settle → warm up → standing → focus → floor → cool down → rest.
 import { POSES, byId } from './poses.js';
+import { hits } from './muscles.js';
 
 export const FOCI = {
   full: ['🌀', 'כל הגוף'], back: ['🌿', 'גב'], hips: ['🦋', 'ירכיים'], core: ['💪', 'ליבה'], legs: ['🦵', 'רגליים'],
@@ -11,12 +12,14 @@ const FOCUS_TAGS = { full: [], back: ['back'], hips: ['hips', 'flex'], core: ['c
 function rng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; }; }
 
 /** Returns [[poseId, sec], ...]. minutes: target length; level: 1-3; prenatal hides flagged poses. */
-export function generate({ minutes = 20, focus = 'full', level = 1, prenatal = false, seed = Date.now() }) {
+export function generate({ minutes = 20, focus = 'full', level = 1, prenatal = false, seed = Date.now(), areas = [] }) {
+  if (areas.length) focus = 'areas';
   const R = rng(seed), budget = minutes * 60;
   const ok = p => p && p.level <= level && !(prenatal && p.preg);
   const tags = FOCUS_TAGS[focus] || [];
-  const score = p => (tags.length && (p.focus || []).some(t => tags.includes(t)) ? 3 : 1) + R() * 1.5;
-  const pick = (test, n, used) => POSES.filter(p => ok(p) && test(p) && !used.has(p.id) && !['corpse', 'mountain', 'easy', 'child'].includes(p.id))
+  let strict = false;
+  const score = p => areas.length ? 1 + hits(p.id, areas) * 2.6 + R() * 1.5 : (tags.length && (p.focus || []).some(t => tags.includes(t)) ? 3 : 1) + R() * 1.5;
+  const pick = (test, n, used) => POSES.filter(p => ok(p) && test(p) && (!strict || hits(p.id, areas)) && !used.has(p.id) && !['corpse', 'mountain', 'easy', 'child'].includes(p.id))
     .map(p => [p, score(p)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
   const sideMul = p => p.sided ? 2 : 1;
   const holdFor = p => {
@@ -40,7 +43,10 @@ export function generate({ minutes = 20, focus = 'full', level = 1, prenatal = f
     for (let r = 0; r < (minutes >= 40 ? 2 : 1); r++) { out.stand.push(...sunRound.map(x => [...x])); left -= sunRound.reduce((a, s) => a + s[1], 0); }
   }
   // Split what's left between standing/balance work and floor work, weighted by the focus.
-  const standShare = { calm: .15, hips: .4, back: .4, legs: .55, balance: .7, core: .5, energy: .65, shoulders: .45, full: .55 }[focus] ?? .5;
+  const isStanding = p => ['stand', 'balance'].includes(p.cat) || UPRIGHT.has(p.id);
+  // for chosen body areas, split by where the matching poses are (standing or on the floor)
+  const match = areas.length ? POSES.filter(p => ok(p) && hits(p.id, areas)) : [];
+  const standShare = areas.length ? Math.max(.15, Math.min(.7, match.filter(isStanding).length / (match.length || 1))) : { calm: .15, hips: .4, back: .4, legs: .55, balance: .7, core: .5, energy: .65, shoulders: .45, full: .55 }[focus] ?? .5;
   const picked = [];
   const fill = (test, share, bucket) => {
     let room = left * share;
@@ -51,7 +57,8 @@ export function generate({ minutes = 20, focus = 'full', level = 1, prenatal = f
       if (room < 15) break;
     }
   };
-  const isStanding = p => ['stand', 'balance'].includes(p.cat) || UPRIGHT.has(p.id);
+  // with enough matching poses, use only those (holding them longer) instead of padding with unrelated ones
+  strict = match.length >= 8;
   const before = left;
   fill(p => isStanding(p) && (focus !== 'balance' || p.cat === 'balance' || R() < .5), standShare, out.stand);
   left = before - out.stand.reduce((a, [id, s]) => a + s * sideMul(byId[id]), 0);
@@ -64,6 +71,12 @@ export function generate({ minutes = 20, focus = 'full', level = 1, prenatal = f
   if (short > 30 && picked.length) {
     const f = Math.min(2.5, 1 + short / cost(picked));
     for (const st of picked) st[1] = Math.min(180, Math.round(st[1] * f / 5) * 5);
+  }
+  // still short (few matching poses at this level): top up with other poses, matching ones already come first
+  if (strict && budget - cost(all()) > 90) {
+    strict = false; const gap = budget - cost(all());
+    left = gap; fill(p => isStanding(p), standShare, out.stand);
+    left = budget - cost(all()); fill(p => !isStanding(p) && ['core', 'back', 'hips', 'seated', 'floor', 'rest'].includes(p.cat), 1, out.floor);
   }
   // Standing work: optional sun salutations, then poses from the simplest to balances; starts and ends in mountain.
   const sun = out.stand.filter(st => !picked.includes(st)), rest2 = out.stand.filter(st => picked.includes(st)).sort((a, b) => standRank(byId[a[0]]) - standRank(byId[b[0]]));

@@ -1,11 +1,12 @@
 // Full-screen players: guided flow, breathing and meditation, plus the finish screen.
 import { h, icon, fmt, mins, ask, confetti, ring, toast } from './ui.js';
 import { figure } from './figure.js';
-import { byId } from './poses.js';
+import { byId, LEVELS } from './poses.js';
 import { expand, PHASE, FLOWS, PROGRAMS } from './flows.js';
 import { GUIDED } from './guided.js';
 import { nk } from './nikud.js';
 import { S, update, logSession, checkBadges, week } from './store.js';
+import { rankInfo, SUGGEST_LEVEL } from './levels.js';
 import { bell, tick, say, hush, buzz, unlock, keepAwake, ambient, stopAmbient, hum, AMBIENT } from './audio.js';
 
 const SIDE = { r: 'צד ימין', l: 'צד שמאל' };
@@ -215,6 +216,9 @@ function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go
   if (ref === 'gen' && !partial) update(s => s.gens = (s.gens || 0) + 1);
   const fresh = checkBadges(FLOWS.map(f => f.id));
   const goalNow = !goalBefore && week().min >= S().settings.goalMin;
+  const rk = rankInfo(), up = rk.n > (S().rank || 1) ? rk : null;
+  if (up) update(s => s.rank = up.n);
+  const lvUp = up && SUGGEST_LEVEL[up.n] > (S().settings.level || 1) ? SUGGEST_LEVEL[up.n] : 0;
   const w = week();
   let mood = null;
   const note = h('textarea', { class: 'input', rows: 2, placeholder: 'משהו שתרצי לזכור מהתרגול? (לא חובה)' });
@@ -234,12 +238,15 @@ function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go
       h('div', {}, ring(w.min / S().settings.goalMin, { size: 64, stroke: 7 }), h('span', {}, `יעד: ${S().settings.goalMin}`)),
       h('div', {}, h('b', {}, w.active), h('span', {}, 'ימי תרגול השבוע'))),
     goalNow && h('div', { class: 'banner gold' }, '🎯 עמדת ביעד השבועי! איזה יופי'),
+    up && h('div', { class: 'level-up' }, h('div', { class: 'lu-ic' }, up.rank.ic), h('div', {}, h('small', {}, 'עלית רמה!'), h('b', {}, `רמה ${up.n} · ${up.rank.name}`), h('small', {}, up.rank.line))),
+    lvUp ? h('button', { class: 'btn soft wide', onclick: e => { update(s => s.settings.level = lvUp); e.currentTarget.replaceWith(h('div', { class: 'banner soft' }, `✓ מעכשיו השיעורים המותאמים יהיו ברמת ${LEVELS[lvUp]}`)); } },
+      `נראה שאת מוכנה לאתגר: לעבור לרמת ${LEVELS[lvUp]}?`) : null,
     prog && h('div', { class: 'banner soft' }, prog.finished ? `🎓 סיימת את התוכנית "${prog.p.name}"!` : `📅 ${prog.p.name}: יום ${prog.day + 1} מתוך ${prog.p.days.length} הושלם`),
     fresh.length > 0 && h('div', { class: 'new-badges' }, h('div', { class: 'muted' }, fresh.length > 1 ? 'תגים חדשים' : 'תג חדש'),
       fresh.map(b => h('div', { class: 'badge got pop' }, h('div', { class: 'b-ic' }, b.icon), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc))))),
     h('h3', {}, 'איך את מרגישה?'), moods, note,
     h('button', { class: 'btn primary wide', onclick: save }, 'שמירה'),
   ));
-  setTimeout(() => confetti(fresh.length || goalNow ? 160 : 90), 250);
+  setTimeout(() => confetti(up ? 220 : fresh.length || goalNow ? 160 : 90), 250);
   if (fresh.length) setTimeout(() => toast('קיבלת תג חדש: ' + fresh[0].name), 900);
 }

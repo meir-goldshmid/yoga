@@ -3,7 +3,7 @@ const KEY = 'yoga-gift-v1';
 const DEFAULTS = {
   v: 1,
   profile: { name: '', since: null, welcomed: false },
-  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
+  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', accent: 'auto', level: 1, fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
   log: [],          // { id, ts, kind: 'flow'|'breath'|'meditate', title, ref, minutes, poses: [], mood, note }
   custom: [],       // { id, name, steps: [[poseId, sec]] }
   favs: [],
@@ -13,6 +13,7 @@ const DEFAULTS = {
   gens: 0,          // practices made with the generator
   learned: {},      // lessonId -> timestamp (quiz passed)
   quizBest: 0,      // best score in the pose quiz (out of 10)
+  rank: 1,          // last growth level shown to her, to celebrate a new one once
 };
 
 let state;
