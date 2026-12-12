@@ -6,7 +6,8 @@ import { POSES, byId, CATS, LEVELS } from './poses.js';
 import { FLOWS, BREATHS, PROGRAMS, FLOW_TAGS, PHASE, expand, totalSec } from './flows.js';
 import { S, update, save, streak, bestStreak, week, totals, BADGES, minutesByDay, dayKey, exportData, importData, resetAll, checkBadges, setProgramLengths } from './store.js';
 import { playFlow, playBreath, playMeditate } from './play.js';
-import { hasHebrewVoice, unlock, AMBIENT } from './audio.js';
+import { hasHebrewVoice, hebrewVoices, refreshVoice, say, unlock, AMBIENT } from './audio.js';
+import { nk } from './nikud.js';
 import { GIFT, APP_NAME } from './config.js';
 import { GUIDED } from './guided.js';
 import { LESSONS } from './learn.js';
@@ -618,6 +619,7 @@ function settings() {
     range('goalMin', 'דקות בשבוע', 15, 300, 15, 'דק׳'),
     h('h2', { class: 'sec' }, 'תרגול'),
     tog('voice', 'הנחיה קולית', hasHebrewVoice() ? 'קריאת שם התנוחה בעברית' : 'לא נמצא קול עברי במכשיר הזה. הצלילים והרטט עדיין פועלים.'),
+    hasHebrewVoice() ? voiceBox() : null,
     tog('sounds', 'צלילים', 'פעמון במעבר בין תנוחות'),
     tog('vibrate', 'רטט', 'באנדרואיד בלבד'),
     range('prep', 'זמן התכוננות לפני תרגול', 0, 15, 1, 'שנ׳'),
@@ -640,6 +642,20 @@ function settings() {
     h('section', { class: 'card gift-card' }, h('div', { class: 'gift-tag' }, '🎁 ' + GIFT.title), h('p', {}, GIFT.note), h('p', { class: 'sign' }, GIFT.from)),
     h('p', { class: 'muted small' }, 'המידע באפליקציה הוא כללי ואינו ייעוץ רפואי. בכאב, סחרחורת או בהיריון - הקשיבי לגוף והתייעצי עם איש מקצוע.'),
     h('button', { class: 'btn ghost wide danger', onclick: async () => { if (await ask('למחוק את כל הנתונים?', 'כל ההיסטוריה, התגים והזרימות שלך יימחקו מהמכשיר.', 'מחיקת הכל')) { resetAll(); applyTheme(); go('#/home'); } } }, 'איפוס כל הנתונים'));
+}
+function voiceBox() {
+  const st = S().settings, vs = hebrewVoices();
+  const sample = () => { unlock(); const t = byId.mountain.cue, c = byId.tree.cue; say(`${byId.tree.he}. ${c}. ${t}`, `${nk(byId.tree.he)}. ${nk(c)}. ${nk(t)}`); };
+  const sel = h('select', { class: 'input', onchange: e => { update(x => x.settings.voiceName = e.target.value); refreshVoice(); sample(); } },
+    h('option', { value: '' }, 'אוטומטי (הקול הטוב ביותר)'), vs.map(v => h('option', { value: v.name, selected: st.voiceName === v.name }, v.name + (v.best ? ' ★' : ''))));
+  const rate = h('b', {}, Math.round((st.voiceRate || .92) * 100) + '%');
+  return h('div', { class: 'setting col voice-box' },
+    h('div', { class: 'row between' }, h('b', {}, 'הקול'), h('button', { class: 'btn soft', onclick: sample }, '🔊 דוגמה')), sel,
+    h('div', { class: 'row between' }, h('span', {}, 'מהירות דיבור'), rate),
+    h('input', { type: 'range', min: .7, max: 1.15, step: .05, value: st.voiceRate || .92, oninput: e => rate.textContent = Math.round(e.target.value * 100) + '%', onchange: e => { update(x => x.settings.voiceRate = +e.target.value); sample(); } }),
+    h('label', { class: 'row between' }, h('span', {}, 'הקראה עם ניקוד', h('small', { class: 'muted' }, ' · מדויק יותר ברוב הקולות')),
+      h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: st.nikud !== false, onchange: e => { update(x => x.settings.nikud = e.target.checked); sample(); } }), h('i'))),
+    vs.length > 1 ? null : h('small', { class: 'muted' }, 'במכשיר יש קול עברי אחד. בהגדרות הטלפון (המרת טקסט לדיבור) אפשר להוריד קולות נוספים.'));
 }
 function download(name, text, type) {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove();

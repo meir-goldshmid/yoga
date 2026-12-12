@@ -40,16 +40,29 @@ export function hum(sec = 6) {
 export function buzz(p = 30) { if (S().settings.vibrate && navigator.vibrate) try { navigator.vibrate(p); } catch {} }
 
 // ---------- speech ----------
-let heVoice = null;
+let heVoice = null, heVoices = [];
+// Best first: neural/"natural" online voices (Edge, newer Android), then Google, then any Hebrew voice.
+const voiceScore = v => (/natural|neural|online/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 4 : 0) + (/hila|carmit|female/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
 function pickVoice() {
-  const vs = speechSynthesis.getVoices();
-  heVoice = vs.find(v => /^he|^iw/i.test(v.lang) && /female|carmit|hila|google/i.test(v.name)) || vs.find(v => /^he|^iw/i.test(v.lang)) || null;
+  heVoices = speechSynthesis.getVoices().filter(v => /^(he|iw)/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+  const want = S().settings.voiceName;
+  heVoice = (want && heVoices.find(v => v.name === want)) || heVoices[0] || null;
 }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
 export const hasHebrewVoice = () => !!heVoice;
-export function say(text) {
+export const hebrewVoices = () => heVoices.map(v => ({ name: v.name, best: v === heVoices[0] }));
+export const refreshVoice = pickVoice;
+const NIKUD_RE = /[\u0591-\u05C7]/g;
+/** Speaks text. `spoken` is an optional vocalized (nikud) version used instead of the plain text. */
+export function say(text, spoken) {
   if (!S().settings.voice || !('speechSynthesis' in window) || !heVoice) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = heVoice; u.lang = heVoice.lang; u.rate = .92; u.pitch = 1.05; speechSynthesis.speak(u); } catch {}
+  let t = spoken || text;
+  if (S().settings.nikud === false) t = t.replace(NIKUD_RE, '');
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.voice = heVoice; u.lang = heVoice.lang;
+    u.rate = S().settings.voiceRate || .92; u.pitch = 1.03; speechSynthesis.speak(u);
+  } catch {}
 }
 export const hush = () => { try { speechSynthesis.cancel(); } catch {} };
 

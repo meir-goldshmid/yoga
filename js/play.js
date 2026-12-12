@@ -4,6 +4,7 @@ import { figure } from './figure.js';
 import { byId } from './poses.js';
 import { expand, PHASE, FLOWS, PROGRAMS } from './flows.js';
 import { GUIDED } from './guided.js';
+import { nk } from './nikud.js';
 import { S, update, logSession, checkBadges, week } from './store.js';
 import { bell, tick, say, hush, buzz, unlock, keepAwake, ambient, stopAmbient, hum, AMBIENT } from './audio.js';
 
@@ -72,7 +73,8 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
     fig.mirror(s.side === 'l'); fig.morph(p.pose, 1200);
     // restart the breathing guide so the circle and the inhale/exhale label stay in step
     breathT = 0; halfSaid = false; const sp = breath.firstChild; sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = '';
-    if (announce) { bell(.6); say(phase === 'prep' ? 'מתכוננות. ' + p.he : p.he + (s.side ? ', ' + SIDE[s.side] : '') + '. ' + (p.cue || '')); buzz(40); }
+    if (announce) { bell(.6); const line = phase === 'prep' ? ['מתכוננות', p.he] : [p.he, s.side && SIDE[s.side], p.cue].filter(Boolean);
+      say(line.join('. '), line.map(nk).join('. ')); buzz(40); }
     paint();
   }
   function paint() {
@@ -92,7 +94,7 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
     if (phase === 'pose') {
       breathT += dt; const inh = (breathT % 8) < 4; breathLbl.textContent = inh ? 'שאיפה' : 'נשיפה'; breathLbl.classList.toggle('out', !inh);
       const sec = steps[idx].sec;
-      if (!halfSaid && sec >= 24 && left <= sec / 2) { halfSaid = true; const t = ENCOURAGE[Math.floor(Math.random() * ENCOURAGE.length)]; say(t); flash(t); }
+      if (!halfSaid && sec >= 24 && left <= sec / 2) { halfSaid = true; const t = ENCOURAGE[Math.floor(Math.random() * ENCOURAGE.length)]; say(t, nk(t)); flash(t); }
     } else breathLbl.textContent = '';
     if (left <= 3.05 && left > 0 && Math.ceil(left) !== Math.ceil(left + dt)) tick();
     if (left <= 0) { if (phase === 'prep') { phase = 'pose'; left = steps[idx].sec; show(true); } else jump(idx + 1); }
@@ -116,7 +118,7 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
   const posesDone = () => [...new Set(steps.slice(0, idx + 1).map(s => s.id))];
   function finish() {
     if (done) return; done = true; cleanup(); bell(1, 384);
-    say('כל הכבוד. סיימת את התרגול');
+    say('כל הכבוד. סיימת את התרגול', nk('כל הכבוד. סיימת את התרגול'));
     finishScreen(root, { kind: 'flow', title: flow.name, ref: flow.id, minutes: active / 60, poses: [...new Set(steps.map(s => s.id))], go });
   }
   function cleanup() { ctl.stop(); hush(); stopAmbient(); keepAwake(false); fig.dispose?.(); }
@@ -143,7 +145,7 @@ export function playBreath(root, b, { rounds, go }) {
     orb.dataset.phase = k; orb.style.setProperty('--d', sec + 's');
     if (k.startsWith('in')) orb.classList.add('big'); if (k.startsWith('out') || k === 'hum') orb.classList.remove('big');
     rd.textContent = `סבב ${round} מתוך ${rounds}`;
-    say(PHASE[k]); buzz(k === 'hold' ? [15, 60, 15] : 25);
+    say(PHASE[k], nk(PHASE[k])); buzz(k === 'hold' ? [15, 60, 15] : 25);
     if (k === 'hum') hum(sec);
   }
   const ctl = clock(dt => {
@@ -179,7 +181,7 @@ export function playMeditate(root, { minutes, interval, sound, guided, go }) {
   const ctl = clock(dt => {
     left -= dt; num.textContent = fmt(left);
     if (G && line < G.lines.length && total - left >= G.lines[line][0]) {
-      const t = G.lines[line++][1]; caption.classList.remove('in'); void caption.offsetWidth; caption.textContent = t; caption.classList.add('in'); say(t);
+      const t = G.lines[line++][1]; caption.classList.remove('in'); void caption.offsetWidth; caption.textContent = t; caption.classList.add('in'); say(t, nk(t));
     }
     if (total - left >= nextBell && left > 5) { bell(.5); nextBell += interval * 60; }
     if (left <= 0) finish();

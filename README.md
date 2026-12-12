@@ -13,6 +13,7 @@ A personal Hebrew (RTL) yoga app, built as a gift. Static files only, no build s
 - **Breathing**: box, soft box, 4-7-8, coherent, long exhale, energising, physiological sigh, alternate nostril, humming bee — with an animated breathing orb.
 - **Meditation**: timer with interval bells and synthesised ambient sound (waves, rain, forest birds, fire, singing bowls, deep tone), plus 3 guided meditations (body scan, loving-kindness, breath counting) shown as captions and spoken when a Hebrew voice exists.
 - **Progress**: weekly goal ring, streak (Shabbat doesn't break it, optional), week chart, 18-week heatmap, 27 badges, journal with mood and notes, confetti.
+- **Voice**: everything spoken has a vocalized (nikud) version in `js/nikud.js` so text-to-speech pronounces it correctly; the screen shows plain text. The app picks the best Hebrew voice (neural/natural first); Settings lets her choose the voice, speed, turn nikud off, and play a sample. When spoken text changes, add its vocalized form to `js/nikud.js`.
 - **Settings**: goal, sounds, voice, 3D figure, theme (auto/light/dark), pregnancy mode (flags poses that need adapting), daily calendar reminder (.ics), backup export/import.
 
 All data stays in the phone's localStorage. Nothing is sent anywhere.

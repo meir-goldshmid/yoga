@@ -393,3 +393,4 @@ button.card { width: 100%; text-align: start; }
 .quiz-stage { padding: 8px; } .fig3d.fig-quiz { width: 100%; height: 280px; } .fig.fig-quiz { width: 100%; max-width: 320px; margin: 0 auto; }
 .quiz-fb { text-align: center; font-weight: 600; min-height: 1.5em; color: var(--pri-d); }
 .quiz-end { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.voice-box { gap: 10px; } .voice-box select { margin-top: 0; }
