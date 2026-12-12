@@ -3,12 +3,14 @@ const KEY = 'yoga-gift-v1';
 const DEFAULTS = {
   v: 1,
   profile: { name: '', since: null, welcomed: false },
-  settings: { voice: true, sounds: true, vibrate: true, theme: 'auto', prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
+  settings: { voice: true, sounds: true, vibrate: true, theme: 'auto', fig3d: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
   log: [],          // { id, ts, kind: 'flow'|'breath'|'meditate', title, ref, minutes, poses: [], mood, note }
   custom: [],       // { id, name, steps: [[poseId, sec]] }
   favs: [],
   badges: {},       // id -> timestamp
   intention: { date: '', text: '' },
+  programs: {},     // id -> { start: ts, done: { dayIndex: ts } }
+  gens: 0,          // practices made with the generator
 };
 
 let state;
@@ -107,7 +109,18 @@ export const BADGES = [
   { id: 'creator', icon: '🎨', name: 'יוצרת', desc: 'בנית זרימה משלך', test: t => t.custom >= 1 },
   { id: 'goal', icon: '🎯', name: 'יעד שבועי', desc: 'עמדת ביעד השבועי', test: t => t.goalNow || t.goalWeeks >= 1 },
   { id: 'goal4', icon: '🏆', name: 'חודש של יעדים', desc: 'עמדת ביעד 4 שבועות', test: t => t.goalWeeks >= 4 },
+  { id: 'poses40', icon: '🌺', name: 'אוספת תנוחות', desc: 'תרגלת 40 תנוחות שונות', test: t => t.poses >= 40 },
+  { id: 'long', icon: '🏔️', name: 'שעה על המזרן', desc: '60 דקות ביום אחד', test: t => t.bestDay >= 60 },
+  { id: 'prog1', icon: '📅', name: 'יום בתוכנית', desc: 'השלמת יום ראשון בתוכנית', test: t => t.progDays >= 1 },
+  { id: 'progdone', icon: '🎓', name: 'בוגרת', desc: 'סיימת תוכנית שלמה', test: t => t.progDone >= 1 },
+  { id: 'gen', icon: '🎲', name: 'הפתעה', desc: 'תרגלת שיעור שנבנה בשבילך', test: t => t.gens >= 1 },
+  { id: 'breath5', icon: '🫁', name: 'אמנית הנשימה', desc: '5 סוגי נשימה שונים', test: t => t.breathKinds >= 5 },
 ];
+
+let progLen = {};
+/** Tells the store how many days each programme has, so it can count finished ones. */
+export function setProgramLengths(m) { progLen = m; }
+const progDone = () => Object.entries(state.programs).filter(([id, p]) => progLen[id] && Object.keys(p.done || {}).length >= progLen[id]).length;
 
 export function checkBadges(flowIds) {
   const t = totals(), kinds = { flow: 0, breath: 0, meditate: 0 };
@@ -115,7 +128,9 @@ export function checkBadges(flowIds) {
   const hm = e => { const d = new Date(e.ts); return d.getHours() * 60 + d.getMinutes(); };
   const done = new Set(state.log.filter(e => e.kind === 'flow').map(e => e.ref));
   const ctx = { ...t, best: bestStreak(), kinds, early: state.log.some(e => hm(e) < 450), late: state.log.some(e => hm(e) >= 1290),
-    allFlows: flowIds.every(id => done.has(id)), custom: state.custom.length, goalWeeks: goalWeeks(), goalNow: week().min >= state.settings.goalMin };
+    allFlows: flowIds.every(id => done.has(id)), bestDay: Math.max(0, ...Object.values(minutesByDay())),
+    progDays: Object.values(state.programs).reduce((a, p) => a + Object.keys(p.done || {}).length, 0), progDone: progDone(), gens: state.gens || 0,
+    breathKinds: new Set(state.log.filter(e => e.kind === 'breath').map(e => e.ref)).size, custom: state.custom.length, goalWeeks: goalWeeks(), goalNow: week().min >= state.settings.goalMin };
   const fresh = [];
   for (const b of BADGES) if (!state.badges[b.id] && b.test(ctx)) { state.badges[b.id] = Date.now(); fresh.push(b); }
   if (fresh.length) save();

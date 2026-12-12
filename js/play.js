@@ -2,9 +2,10 @@
 import { h, icon, fmt, mins, ask, confetti, ring, toast } from './ui.js';
 import { figure } from './figure.js';
 import { byId } from './poses.js';
-import { expand, PHASE, FLOWS } from './flows.js';
+import { expand, PHASE, FLOWS, PROGRAMS } from './flows.js';
+import { GUIDED } from './guided.js';
 import { S, update, logSession, checkBadges, week } from './store.js';
-import { bell, tick, say, hush, buzz, unlock, keepAwake, ambient, stopAmbient, AMBIENT } from './audio.js';
+import { bell, tick, say, hush, buzz, unlock, keepAwake, ambient, stopAmbient, hum, AMBIENT } from './audio.js';
 
 const SIDE = { r: 'צד ימין', l: 'צד שמאל' };
 
@@ -19,13 +20,20 @@ function clock(onTick) {
 }
 
 // ---------------------------------------------------------------- flow player
-export function playFlow(root, flow, { scale = 1, go }) {
+export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d }) {
   const steps = expand(flow.steps).map(s => ({ ...s, sec: Math.max(5, Math.round(s.sec * scale)) }));
   const total = steps.reduce((a, s) => a + s.sec, 0);
   let idx = 0, left = S().settings.prep, phase = S().settings.prep > 0 ? 'prep' : 'pose', active = 0, done = false;
   unlock(); keepAwake(true);
 
-  const fig = figure(byId[steps[0].id].pose, { mirror: steps[0].side === 'l', cls: 'fig-big' });
+  let fig = bigFig(byId[steps[0].id].pose, { mirror: steps[0].side === 'l', cls: 'fig-big' });
+  const stage = h('div', { class: 'p-stage' });
+  const swap3d = view3d && h('button', { class: 'chip mode3d p-3d', onclick: () => {
+    view3d(); const s = steps[idx], old = fig;
+    fig = bigFig(byId[s.id].pose, { mirror: s.side === 'l', cls: 'fig-big' }); old.dispose?.(); old.el.replaceWith(fig.el);
+    swap3d.textContent = fig.el.classList.contains('fig3d') ? '3D ✓' : '3D'; swap3d.classList.toggle('on', fig.el.classList.contains('fig3d'));
+  } }, '3D');
+  if (swap3d && fig.el.classList.contains('fig3d')) { swap3d.textContent = '3D ✓'; swap3d.classList.add('on'); }
   const R = 46, C = 2 * Math.PI * R;
   const timer = h('div', { class: 'p-timer', html: `<svg viewBox="0 0 100 100"><circle class="ring-bg" cx="50" cy="50" r="${R}"/><circle class="ring-fg" cx="50" cy="50" r="${R}" stroke-dasharray="${C}"/></svg><b></b>` });
   const tArc = timer.querySelector('.ring-fg'), tNum = timer.querySelector('b');
@@ -39,7 +47,7 @@ export function playFlow(root, flow, { scale = 1, go }) {
   const view = h('div', { class: 'player tone-' + (flow.tone || 'leaf') },
     h('div', { class: 'p-top' }, closeBtn(() => quit()), h('div', { class: 'p-title' }, flow.name), remEl),
     bar,
-    h('div', { class: 'p-stage' }, breath, fig.el),
+    (stage.append(breath, fig.el, swap3d || ''), stage),
     h('div', { class: 'p-info' }, sideEl, nameEl, saEl, cueEl),
     h('div', { class: 'p-controls' },
       h('button', { class: 'iconbtn', 'aria-label': 'הקודם', onclick: () => jump(idx - 1) }, icon('back')),
@@ -97,7 +105,7 @@ export function playFlow(root, flow, { scale = 1, go }) {
     say('כל הכבוד. סיימת את התרגול');
     finishScreen(root, { kind: 'flow', title: flow.name, ref: flow.id, minutes: active / 60, poses: [...new Set(steps.map(s => s.id))], go });
   }
-  function cleanup() { ctl.stop(); hush(); keepAwake(false); }
+  function cleanup() { ctl.stop(); hush(); keepAwake(false); fig.dispose?.(); }
   show(true);
   return cleanup;
 }
@@ -118,9 +126,10 @@ export function playBreath(root, b, { rounds, go }) {
   function phaseStart() {
     const [k, sec] = pat[pi]; lbl.textContent = PHASE[k];
     orb.dataset.phase = k; orb.style.setProperty('--d', sec + 's');
-    if (k === 'in') orb.classList.add('big'); if (k === 'out') orb.classList.remove('big');
+    if (k.startsWith('in')) orb.classList.add('big'); if (k.startsWith('out') || k === 'hum') orb.classList.remove('big');
     rd.textContent = `סבב ${round} מתוך ${rounds}`;
     say(PHASE[k]); buzz(k === 'hold' ? [15, 60, 15] : 25);
+    if (k === 'hum') hum(sec);
   }
   const ctl = clock(dt => {
     left -= dt; elapsed += dt; cnt.textContent = Math.max(1, Math.ceil(left));
@@ -138,29 +147,46 @@ export function playBreath(root, b, { rounds, go }) {
 }
 
 // ---------------------------------------------------------------- meditation
-export function playMeditate(root, { minutes, interval, sound, go }) {
+export function playMeditate(root, { minutes, interval, sound, guided, go }) {
   unlock(); keepAwake(true); ambient(sound);
-  const total = minutes * 60; let left = total, done = false, nextBell = interval ? interval * 60 : Infinity;
+  const G = GUIDED[guided] || null; if (G) { minutes = G.minutes; interval = 0; }
+  const total = minutes * 60; let line = 0;
+  const caption = h('p', { class: 'p-cue m-caption' }, G ? '' : 'שבי בנוחות, עצמי עיניים, ותני לנשימה לנשום את עצמה.'); let left = total, done = false, nextBell = interval ? interval * 60 : Infinity;
   const num = h('div', { class: 'm-time' }, fmt(left));
   const playBtn = h('button', { class: 'iconbtn big play', onclick: () => toggle() }, icon('pause'));
   const view = h('div', { class: 'player meditate-player' },
-    h('div', { class: 'p-top' }, closeBtn(() => quit()), h('div', { class: 'p-title' }, 'מדיטציה'), h('span')),
+    h('div', { class: 'p-top' }, closeBtn(() => quit()), h('div', { class: 'p-title' }, G ? G.name : 'מדיטציה'), h('span')),
     h('div', { class: 'm-orb' }, h('i'), h('i'), h('i'), num),
-    h('p', { class: 'p-cue' }, 'שבי בנוחות, עצמי עיניים, ותני לנשימה לנשום את עצמה.'),
+    caption,
     h('div', { class: 'muted center' }, AMBIENT[sound] !== 'שקט' ? 'צליל רקע: ' + AMBIENT[sound] : ''),
     h('div', { class: 'p-controls' }, playBtn));
   root.replaceChildren(view);
   const ctl = clock(dt => {
     left -= dt; num.textContent = fmt(left);
+    if (G && line < G.lines.length && total - left >= G.lines[line][0]) {
+      const t = G.lines[line++][1]; caption.classList.remove('in'); void caption.offsetWidth; caption.textContent = t; caption.classList.add('in'); say(t);
+    }
     if (total - left >= nextBell && left > 5) { bell(.5); nextBell += interval * 60; }
     if (left <= 0) finish();
   });
-  function toggle() { ctl.pause(!ctl.paused); view.classList.toggle('paused', ctl.paused); playBtn.replaceChildren(icon(ctl.paused ? 'play' : 'pause')); ctl.paused ? stopAmbient() : ambient(sound); }
-  function cleanup() { ctl.stop(); stopAmbient(); keepAwake(false); }
-  function finish() { if (done) return; done = true; cleanup(); bell(1); setTimeout(() => bell(.7), 2500); finishScreen(root, { kind: 'meditate', title: `מדיטציה ${minutes} דק׳`, ref: 'meditate', minutes: (total - Math.max(0, left)) / 60, go }); }
+  function toggle() { ctl.pause(!ctl.paused); view.classList.toggle('paused', ctl.paused); playBtn.replaceChildren(icon(ctl.paused ? 'play' : 'pause')); if (ctl.paused) { stopAmbient(); hush(); } else ambient(sound); }
+  function cleanup() { ctl.stop(); stopAmbient(); hush(); keepAwake(false); }
+  function finish() { if (done) return; done = true; cleanup(); bell(1); setTimeout(() => bell(.7), 2500); finishScreen(root, { kind: 'meditate', title: G ? G.name : `מדיטציה ${minutes} דק׳`, ref: 'meditate', minutes: (total - Math.max(0, left)) / 60, go }); }
   function quit() { const el = total - left; cleanup(); if (el >= 60) { done = true; finishScreen(root, { kind: 'meditate', title: 'מדיטציה', ref: 'meditate', minutes: el / 60, partial: true, go }); } else go('#/breathe'); }
   bell(.9);
   return cleanup;
+}
+
+// ---------------------------------------------------------------- programmes
+function markProgram(kind, ref, partial) {
+  const tag = sessionStorage.getItem('progDay'); if (!tag || partial) return null;
+  const [pid, di] = tag.split(':'), day = +di, p = PROGRAMS.find(x => x.id === pid); if (!p || !p.days[day]) return null;
+  const [k, v] = p.days[day].split(':');
+  const match = (k === 'f' && kind === 'flow' && ref === v) || (k === 'b' && kind === 'breath' && ref === v) || (k === 'm' && kind === 'meditate');
+  if (!match) return null;
+  sessionStorage.removeItem('progDay');
+  update(s => { s.programs[pid] = s.programs[pid] || { start: Date.now(), done: {} }; s.programs[pid].done[day] = Date.now(); });
+  return { p, day, finished: Object.keys(S().programs[pid].done).length >= p.days.length };
 }
 
 // ---------------------------------------------------------------- finish
@@ -168,6 +194,8 @@ const MOODS = ['😣', '😕', '😌', '😊', '🤩'];
 function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go }) {
   const goalBefore = week().min >= S().settings.goalMin;
   const entry = logSession({ kind, title: title + (partial ? ' (חלקי)' : ''), ref, minutes, poses });
+  const prog = markProgram(kind, ref, partial);
+  if (ref === 'gen' && !partial) update(s => s.gens = (s.gens || 0) + 1);
   const fresh = checkBadges(FLOWS.map(f => f.id));
   const goalNow = !goalBefore && week().min >= S().settings.goalMin;
   const w = week();
@@ -189,6 +217,7 @@ function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go
       h('div', {}, ring(w.min / S().settings.goalMin, { size: 64, stroke: 7 }), h('span', {}, `יעד: ${S().settings.goalMin}`)),
       h('div', {}, h('b', {}, w.active), h('span', {}, 'ימי תרגול השבוע'))),
     goalNow && h('div', { class: 'banner gold' }, '🎯 עמדת ביעד השבועי! איזה יופי'),
+    prog && h('div', { class: 'banner soft' }, prog.finished ? `🎓 סיימת את התוכנית "${prog.p.name}"!` : `📅 ${prog.p.name}: יום ${prog.day + 1} מתוך ${prog.p.days.length} הושלם`),
     fresh.length > 0 && h('div', { class: 'new-badges' }, h('div', { class: 'muted' }, fresh.length > 1 ? 'תגים חדשים' : 'תג חדש'),
       fresh.map(b => h('div', { class: 'badge got pop' }, h('div', { class: 'b-ic' }, b.icon), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc))))),
     h('h3', {}, 'איך את מרגישה?'), moods, note,

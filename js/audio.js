@@ -27,6 +27,16 @@ export function tick() {
     o.connect(g).connect(c.destination); o.start(n); o.stop(n + .15);
   } catch {}
 }
+/** A soft low drone to hum along with (bee breath). */
+export function hum(sec = 6) {
+  if (!S().settings.sounds) return;
+  try {
+    const c = ac(), n = c.currentTime, g = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator();
+    o.frequency.value = 130.8; o2.frequency.value = 196.2; o.type = o2.type = 'triangle';
+    g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.05, n + .6); g.gain.setValueAtTime(.05, n + sec - 1); g.gain.linearRampToValueAtTime(0, n + sec);
+    o.connect(g); o2.connect(g); g.connect(c.destination); o.start(n); o2.start(n); o.stop(n + sec + .1); o2.stop(n + sec + .1);
+  } catch {}
+}
 export function buzz(p = 30) { if (S().settings.vibrate && navigator.vibrate) try { navigator.vibrate(p); } catch {} }
 
 // ---------- speech ----------

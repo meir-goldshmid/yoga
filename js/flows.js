@@ -7,22 +7,46 @@ const sun = () => [
 
 // Each step: [poseId, seconds]. Sided poses expand to right and left in the player.
 export const FLOWS = [
-  { id: 'morning', name: 'בוקר טוב', sub: 'להתעורר בעדינות ולהתחיל את היום עם אנרגיה', icon: '🌅', level: 1, tone: 'sun',
+  { id: 'morning', tag: 'morning', name: 'בוקר טוב', sub: 'להתעורר בעדינות ולהתחיל את היום עם אנרגיה', icon: '🌅', level: 1, tone: 'sun',
     steps: [['easy', 45], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 30], ['downdog', 30], ['lowlunge', 25], ['fold', 25], ['upsalute', 10], ['mountain', 15], ['w2', 25], ['triangle', 25], ['tree', 25], ['mountain', 20]] },
-  { id: 'sun', name: 'ברכת השמש', sub: 'שלושה סבבים של זרימה קלאסית שמחממת את כל הגוף', icon: '☀️', level: 1, tone: 'sun',
+  { id: 'sun', tag: 'energy', name: 'ברכת השמש', sub: 'שלושה סבבים של זרימה קלאסית שמחממת את כל הגוף', icon: '☀️', level: 1, tone: 'sun',
     steps: [...sun(), ...sun(), ...sun(), ['child', 40]] },
-  { id: 'back', name: 'גב בריא', sub: 'שחרור לגב התחתון ולכתפיים אחרי יום ארוך', icon: '🌿', level: 1, tone: 'leaf',
+  { id: 'back', tag: 'back', name: 'גב בריא', sub: 'שחרור לגב התחתון ולכתפיים אחרי יום ארוך', icon: '🌿', level: 1, tone: 'leaf',
     steps: [['child', 45], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['sphinx', 40], ['child', 30], ['downdog', 30], ['halflift', 10], ['fold', 30], ['kneeschest', 40], ['bridge', 25], ['kneeschest', 20], ['supinetwist', 40], ['corpse', 120]] },
-  { id: 'night', name: 'לפני השינה', sub: 'האטה, נשימה ומתיחות רכות לשינה טובה', icon: '🌙', level: 1, tone: 'night',
+  { id: 'night', tag: 'evening', name: 'לפני השינה', sub: 'האטה, נשימה ומתיחות רכות לשינה טובה', icon: '🌙', level: 1, tone: 'night',
     steps: [['easy', 60], ['butterfly', 60], ['seatedfold', 60], ['child', 60], ['kneeschest', 40], ['happybaby', 40], ['supinetwist', 45], ['legswall', 150], ['corpse', 180]] },
-  { id: 'hips', name: 'פתיחת ירכיים', sub: 'זרימה עמוקה לירכיים, לאגן ולגב התחתון', icon: '🦋', level: 2, tone: 'rose',
+  { id: 'hips', tag: 'flex', name: 'פתיחת ירכיים', sub: 'זרימה עמוקה לירכיים, לאגן ולגב התחתון', icon: '🦋', level: 2, tone: 'rose',
     steps: [['easy', 30], ['cat', 8], ['cow', 8], ['downdog', 30], ['lowlunge', 40], ['pigeon', 75], ['downdog', 20], ['squat', 40], ['butterfly', 60], ['seatedfold', 45], ['happybaby', 45], ['supinetwist', 40], ['corpse', 120]] },
-  { id: 'strong', name: 'כוח ואיזון', sub: 'לחזק רגליים, ליבה ויציבות', icon: '🔥', level: 2, tone: 'fire',
+  { id: 'strong', tag: 'strength', name: 'כוח ואיזון', sub: 'לחזק רגליים, ליבה ויציבות', icon: '🔥', level: 2, tone: 'fire',
     steps: [['mountain', 15], ['chair', 25], ['fold', 20], ['plank', 30], ['downdog', 20], ['w1', 30], ['w2', 30], ['reverse', 20], ['sideangle', 25], ['w3', 20], ['tree', 30], ['dancer', 20], ['sideplank', 20], ['boat', 20], ['child', 30], ['boat', 20], ['bridge', 25], ['corpse', 90]] },
-  { id: 'quick', name: '5 דקות לעצמי', sub: 'הפסקה קצרה בין המטלות', icon: '⏱️', level: 1, tone: 'sky',
+  { id: 'quick', tag: 'short', name: '5 דקות לעצמי', sub: 'הפסקה קצרה בין המטלות', icon: '⏱️', level: 1, tone: 'sky',
     steps: [['mountain', 20], ['upsalute', 15], ['fold', 30], ['halflift', 10], ['chair', 20], ['tree', 25], ['mountain', 30], ['easy', 120]] },
-  { id: 'gentle', name: 'יוגה עדינה', sub: 'תרגול רך שמתאים לימים עייפים. תנוחות בעמידה ובישיבה', icon: '🌸', level: 1, tone: 'rose',
+  { id: 'gentle', tag: 'relax', name: 'יוגה עדינה', sub: 'תרגול רך שמתאים לימים עייפים. תנוחות בעמידה ובישיבה', icon: '🌸', level: 1, tone: 'rose',
     steps: [['easy', 60], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 40], ['lowlunge', 30], ['w2', 25], ['mountain', 20], ['tree', 20], ['squat', 30], ['butterfly', 60], ['easy', 90]] },
+  { id: 'intro', tag: 'morning', name: 'היכרות עם יוגה', sub: 'השיעור הראשון: התנוחות הבסיסיות, לאט ובנחת', icon: '🌱', level: 1, tone: 'leaf',
+    steps: [['easy', 45], ['table', 15], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 30], ['downdog', 25], ['fold', 25], ['halflift', 8], ['mountain', 20], ['upsalute', 10], ['w2', 25], ['tree', 20], ['staff', 20], ['seatedfold', 30], ['corpse', 120]] },
+  { id: 'desk', tag: 'short', name: 'הפסקה מהמחשב', sub: 'צוואר, כתפיים וגב אחרי שעות של ישיבה. אפשר בבגדי עבודה', icon: '💻', level: 1, tone: 'sky',
+    steps: [['mountain', 15], ['upsalute', 12], ['neck', 40], ['fold', 25], ['halflift', 8], ['fold', 15], ['chair', 20], ['pyramid', 20], ['mountain', 15], ['upsalute', 12], ['mountain', 20]] },
+  { id: 'core', tag: 'strength', name: 'ליבה חזקה', sub: 'בטן, גב וכתפיים יציבים. מאתגר אבל אפשרי', icon: '💪', level: 2, tone: 'fire',
+    steps: [['table', 20], ['cat', 8], ['cow', 8], ['birddog', 20], ['plank', 30], ['child', 20], ['forearmplank', 30], ['dolphin', 20], ['sideplank', 20], ['child', 30], ['boat', 20], ['deadbug', 30], ['boat', 20], ['reversetable', 20], ['bridge', 25], ['kneeschest', 30], ['corpse', 90]] },
+  { id: 'balance', tag: 'strength', name: 'איזון ומיקוד', sub: 'תנוחות על רגל אחת שמחדדות ריכוז ונוכחות', icon: '🦩', level: 2, tone: 'lilac',
+    steps: [['mountain', 20], ['upsalute', 10], ['chair', 20], ['tree', 30], ['eagle', 25], ['mountain', 10], ['w3', 20], ['halfmoon', 25], ['handtotoe', 20], ['dancer', 20], ['mountain', 15], ['easy', 60], ['corpse', 90]] },
+  { id: 'flex', tag: 'flex', name: 'גמישות עמוקה', sub: 'מתיחות ארוכות לגב הרגליים, לירכיים ולגב', icon: '🌾', level: 1, tone: 'rose',
+    steps: [['easy', 30], ['cat', 8], ['cow', 8], ['downdog', 30], ['lowlunge', 40], ['halfsplit', 40], ['lizard', 40], ['pigeon', 60], ['staff', 15], ['headknee', 40], ['seatedfold', 60], ['butterfly', 60], ['supineleg', 40], ['supinetwist', 40], ['corpse', 120]] },
+  { id: 'energy', tag: 'energy', name: 'זרימת אנרגיה', sub: 'וינאסה דינמית: לוחמות, לאנג׳ים ונשימה שמחממת', icon: '⚡', level: 2, tone: 'sun',
+    steps: [['mountain', 10], ['upsalute', 6], ['fold', 8], ['halflift', 5], ['plank', 10], ['chaturanga', 4], ['updog', 6], ['downdog', 15], ['threeleg', 10], ['highlunge', 25], ['w2', 20], ['reverse', 15], ['sideangle', 20], ['downdog', 10], ['goddess', 25], ['widefold', 30], ['chair', 20], ['fold', 15], ['upsalute', 6], ['mountain', 10], ['child', 30], ['corpse', 60]] },
+  { id: 'yin', tag: 'relax', name: 'יין עמוק', sub: 'מעט תנוחות, החזקות ארוכות, שחרור של הרקמות העמוקות', icon: '☯️', level: 1, tone: 'night',
+    steps: [['child', 120], ['puppy', 90], ['sphinx', 150], ['child', 60], ['butterfly', 180], ['headknee', 120], ['supinetwist', 120], ['reclinedbutterfly', 180], ['legswall', 180], ['corpse', 180]] },
+  { id: 'calm', tag: 'evening', name: 'נגד לחץ', sub: 'להוריד הילוך: נשימה ארוכה, כיפופים קדימה ומנוחה', icon: '🫧', level: 1, tone: 'sky',
+    steps: [['easy', 60], ['neck', 40], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 60], ['puppy', 40], ['fold', 40], ['seatedfold', 60], ['legswall', 120], ['reclinedbutterfly', 90], ['corpse', 180]] },
+  { id: 'legs', tag: 'flex', name: 'רגליים קלילות', sub: 'אחרי ריצה, הליכה או יום על הרגליים', icon: '🏃‍♀️', level: 1, tone: 'leaf',
+    steps: [['mountain', 15], ['fold', 30], ['downdog', 30], ['threeleg', 15], ['lowlunge', 35], ['halfsplit', 35], ['pyramid', 30], ['widefold', 40], ['squat', 30], ['supineleg', 45], ['happybaby', 30], ['legswall', 120], ['corpse', 90]] },
+  { id: 'posture', tag: 'back', name: 'יציבה וחזה פתוח', sub: 'לפתוח את מה שהטלפון והמחשב סוגרים', icon: '🌻', level: 1, tone: 'sun',
+    steps: [['mountain', 20], ['upsalute', 15], ['table', 10], ['cat', 8], ['cow', 8], ['puppy', 40], ['sphinx', 40], ['locust', 15], ['child', 20], ['locust', 15], ['cobra', 15], ['child', 30], ['bridge', 25], ['fish', 25], ['kneeschest', 30], ['corpse', 90]] },
+  { id: 'advanced', tag: 'strength', name: 'זרימה מתקדמת', sub: 'לימים שיש כוח: עורב, גלגל ועמידת כתפיים', icon: '🌋', level: 3, tone: 'fire',
+    steps: [...sun(), ...sun(), ['squat', 20], ['crow', 15], ['downdog', 15], ['highlunge', 25], ['w3', 20], ['halfmoon', 25], ['child', 20], ['bow', 15], ['child', 20], ['bridge', 20], ['wheel', 15], ['kneeschest', 30], ['shoulderstand', 40], ['plow', 30], ['fish', 25], ['corpse', 150]] },
+  { id: 'prenatal', tag: 'relax', name: 'עדין להיריון', sub: 'בלי שכיבה על הבטן ובלי פיתולים עמוקים. הקשיבי לגוף', icon: '🤰', level: 1, tone: 'rose',
+    steps: [['easy', 60], ['neck', 30], ['table', 15], ['cat', 8], ['cow', 8], ['cat', 8], ['cow', 8], ['child', 40], ['w2', 25], ['goddess', 25], ['tree', 20], ['squat', 30], ['butterfly', 60], ['easy', 90]] },
 ];
 
 export const BREATHS = [
@@ -31,8 +55,31 @@ export const BREATHS = [
   { id: 'coherent', name: 'נשימה מאוזנת', sub: '5.5 שניות פנימה, 5.5 החוצה', icon: '〰️', pattern: [['in', 5.5], ['out', 5.5]], rounds: 16 },
   { id: 'calm', name: 'נשיפה ארוכה', sub: 'נשיפה כפולה מהשאיפה - מרגיעה מהר', icon: '🍃', pattern: [['in', 4], ['out', 8]], rounds: 10 },
   { id: 'energy', name: 'נשימה מעוררת', sub: 'שאיפה ארוכה ונשיפה קצרה - לאנרגיה', icon: '⚡', pattern: [['in', 6], ['hold', 2], ['out', 3]], rounds: 10 },
+  { id: 'sigh', name: 'אנחה מרגיעה', sub: 'שתי שאיפות קצרות ונשיפה ארוכה. הדרך הכי מהירה להירגע', icon: '😮‍💨', pattern: [['in', 2], ['in2', 1], ['out', 6]], rounds: 8,
+    note: 'שאפי דרך האף, ובסוף השאיפה הוסיפי עוד "לגימה" קטנה של אוויר. אחר כך נשיפה ארוכה ואיטית מהפה.' },
+  { id: 'nadi', name: 'נשימה לסירוגין', sub: 'נאדי שודהנה: נחיר אחד בכל פעם, לאיזון ושקט', icon: '🌗', pattern: [['inL', 4], ['outR', 4], ['inR', 4], ['outL', 4]], rounds: 8,
+    note: 'אגודל ימין סוגר את הנחיר הימני, הקמיצה סוגרת את השמאלי. עקבי אחרי ההנחיה על המסך.' },
+  { id: 'bee', name: 'נשימת דבורה', sub: 'בהראמרי: זמזום רך בנשיפה שמרגיע את הראש', icon: '🐝', pattern: [['in', 4], ['hum', 8]], rounds: 8,
+    note: 'שאפי דרך האף, ובנשיפה זמזמי "מממ" עם שפתיים סגורות. אפשר לסגור את האוזניים בעדינות עם האגודלים.' },
+  { id: 'soft', name: 'קופסה רכה', sub: 'נשימת קופסה קצרה, מתאימה למתחילות', icon: '🟩', pattern: [['in', 3], ['hold', 3], ['out', 3], ['hold', 3]], rounds: 10 },
 ];
-export const PHASE = { in: 'שאיפה', out: 'נשיפה', hold: 'החזקה' };
+export const PHASE = { in: 'שאיפה', in2: 'עוד קצת', out: 'נשיפה', hold: 'החזקה', inL: 'שאיפה משמאל', inR: 'שאיפה מימין', outL: 'נשיפה משמאל', outR: 'נשיפה מימין', hum: 'זמזום בנשיפה' };
+export const FLOW_TAGS = { morning: 'בוקר', evening: 'ערב ושינה', back: 'גב ויציבה', flex: 'גמישות', strength: 'כוח ואיזון', energy: 'אנרגיה', relax: 'רוגע', short: 'קצר' };
+
+// Multi-day programmes. Each day is 'f:<flowId>', 'b:<breathId>' or 'm:<minutes>' (meditation).
+export const PROGRAMS = [
+  { id: 'start7', name: '7 ימים להתחלה', sub: 'שבוע ראשון רך: כל יום שיעור קצר אחר, כדי להכיר את הגוף ואת התנוחות', icon: '🌱', tone: 'leaf',
+    days: ['f:intro', 'f:morning', 'b:calm', 'f:back', 'f:quick', 'f:gentle', 'f:night'] },
+  { id: 'back14', name: '14 יום לגב בריא', sub: 'שבועיים של שחרור, חיזוק ויציבה טובה יותר', icon: '🌿', tone: 'sky',
+    days: ['f:back', 'f:desk', 'f:posture', 'b:coherent', 'f:back', 'f:core', 'f:calm', 'f:posture', 'f:desk', 'f:flex', 'f:back', 'f:core', 'f:yin', 'f:posture'] },
+  { id: 'strong21', name: '21 יום של כוח', sub: 'שלושה שבועות לבנות ליבה, איזון ורגליים חזקות', icon: '🔥', tone: 'fire',
+    days: ['f:sun', 'f:core', 'f:balance', 'f:flex', 'f:strong', 'f:energy', 'f:yin', 'f:sun', 'f:core', 'f:balance', 'f:legs', 'f:strong', 'f:energy', 'f:yin',
+      'f:energy', 'f:core', 'f:balance', 'f:flex', 'f:strong', 'f:advanced', 'f:yin'] },
+  { id: 'calm7', name: 'שבוע של שקט', sub: 'נשימה, מדיטציה ויוגה רכה לתקופה עמוסה', icon: '🕊️', tone: 'night',
+    days: ['b:sigh', 'f:calm', 'm:5', 'f:night', 'b:nadi', 'f:yin', 'm:10'] },
+  { id: 'flex10', name: '10 ימים לגמישות', sub: 'להגיע קרוב יותר לבהונות, בלי לחץ', icon: '🌾', tone: 'rose',
+    days: ['f:flex', 'f:legs', 'f:hips', 'f:yin', 'f:flex', 'f:sun', 'f:legs', 'f:hips', 'f:flex', 'f:yin'] },
+];
 
 /** Expands a step list into player steps, splitting sided poses into right then left. */
 export function expand(steps) {

@@ -1,7 +1,7 @@
 // A side-view figure built from joint angles (forward kinematics), so any two poses can morph smoothly.
 // Angle convention (degrees, absolute): 0 = down, 90 = front (right), 180 = up, -90 = back (left).
 // Suffix 1 = near limb (drawn in front), 2 = far limb (drawn behind, lighter).
-const L = { torso: 50, neck: 12, head: 10.5, ua: 25, fa: 23, th: 35, sh: 32, foot: 9 };
+export const L = { torso: 50, neck: 12, head: 10.5, ua: 25, fa: 23, th: 35, sh: 32, foot: 9 };
 export const BASE = { t: 180, h: 180, c: 0, ua1: 4, fa1: 2, ua2: -4, fa2: -2, th1: 0, sh1: 0, th2: 0, sh2: 0 };
 const W = 220, H = 190, GROUND = 174;
 const KEYS = Object.keys(BASE).concat(['f1', 'f2']);
