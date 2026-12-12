@@ -603,3 +603,61 @@ body { font-weight: 400; letter-spacing: 0; }
 .benefits li { display: flex; gap: 10px; align-items: baseline; line-height: 1.5; }
 .benefits li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin: 0; flex: none; transform: translateY(-2px); }
 .howto li::before { background: var(--bg2); color: var(--ink); font-weight: 600; }
+
+/* =====================================================================
+   Palettes (Settings → colours). Each sets the whole scheme, light and dark.
+   ===================================================================== */
+:root[data-palette="sunrise"] { --bg: #fbf6f0; --bg2: #f3eae0; --card: #fffdfb; --ink: #1f2433; --muted: #6c7080; --line: #ece2d7;
+  --pri: #cf5a3e; --pri-d: #a8432b; --pri-soft: #fbe5dc; --acc: #4f8a76; --acc-soft: #e0eee8; --gold: #dd9a2f;
+  --deep: #26314d; --on-deep: #fff4ea; --fig: #2b3a58; --fig-far: #b4bccd;
+  --sun: #fde6cc; --leaf: #dfeee5; --night: #e2e3f4; --rose: #fbe0de; --fire: #fddacb; --sky: #dceaf5; --lilac: #ebe2f6; }
+:root[data-palette="dusk"] { --bg: #f7f5fa; --bg2: #ece8f3; --card: #ffffff; --ink: #221e33; --muted: #6f6b80; --line: #e6e1ee;
+  --pri: #5a4bb0; --pri-d: #43368c; --pri-soft: #e9e5f8; --acc: #e0785a; --acc-soft: #fbe5dc; --gold: #d99b36;
+  --deep: #2b2453; --on-deep: #f6f1ff; --fig: #3b3170; --fig-far: #bdb6d8;
+  --sun: #fbe8d2; --leaf: #e0efe7; --night: #e3e0f7; --rose: #f9e1e6; --fire: #fbdccf; --sky: #dde9f6; --lilac: #ece3f8; }
+:root[data-palette="sea"] { --bg: #f4f7f6; --bg2: #e6eeec; --card: #ffffff; --ink: #172a2c; --muted: #62716f; --line: #dfe8e5;
+  --pri: #17736f; --pri-d: #0f5653; --pri-soft: #dcefec; --acc: #e58a55; --acc-soft: #fce7da; --gold: #d99b36;
+  --deep: #123f40; --on-deep: #f1fbf8; --fig: #145a57; --fig-far: #a9c9c5;
+  --sun: #fdead6; --leaf: #dcefe8; --night: #e1e4f2; --rose: #f9e2e2; --fire: #fcdfd0; --sky: #d9ebf2; --lilac: #e9e3f3; }
+:root[data-palette="forest"] { --deep: #24473d; }
+/* dark variants share a night base and keep each palette's hue */
+:root[data-theme="dark"][data-palette] { --bg: #13151b; --bg2: #1b1e26; --card: #1c2029; --ink: #f0ebe4; --muted: #9a9fac; --line: #2a2f3a;
+  --on-deep: #fff4ea; --fig-far: #4b5262; --sun: #2d261d; --leaf: #1d2a24; --night: #23243a; --rose: #2f2226; --fire: #30231d; --sky: #1c2831; --lilac: #28233a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-palette] { --bg: #13151b; --bg2: #1b1e26; --card: #1c2029; --ink: #f0ebe4; --muted: #9a9fac; --line: #2a2f3a;
+  --on-deep: #fff4ea; --fig-far: #4b5262; --sun: #2d261d; --leaf: #1d2a24; --night: #23243a; --rose: #2f2226; --fire: #30231d; --sky: #1c2831; --lilac: #28233a; } }
+:root[data-theme="dark"][data-palette="sunrise"] { --pri: #f0845f; --pri-d: #f6a787; --pri-soft: #3a241d; --acc: #87c0aa; --acc-soft: #1e302a; --deep: #262f4a; --fig: #e9d9cc; }
+:root[data-theme="dark"][data-palette="dusk"] { --pri: #a596f0; --pri-d: #c3b8f7; --pri-soft: #2a2645; --acc: #f09a7c; --acc-soft: #3a2620; --deep: #2a2450; --fig: #dcd4fa; }
+:root[data-theme="dark"][data-palette="sea"] { --pri: #5cc2b8; --pri-d: #8ad7cf; --pri-soft: #183331; --acc: #f0a070; --acc-soft: #3a281d; --deep: #133837; --fig: #c9ece6; }
+:root[data-theme="dark"][data-palette="forest"] { --pri: #8fbfa9; --pri-d: #b7dac9; --pri-soft: #223029; --acc: #e0906f; --acc-soft: #39271f; --deep: #1d3029; --fig: #9fcab6; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-palette="sunrise"] { --pri: #f0845f; --pri-d: #f6a787; --pri-soft: #3a241d; --acc: #87c0aa; --acc-soft: #1e302a; --deep: #262f4a; --fig: #e9d9cc; }
+  :root:not([data-theme="light"])[data-palette="dusk"] { --pri: #a596f0; --pri-d: #c3b8f7; --pri-soft: #2a2645; --acc: #f09a7c; --acc-soft: #3a2620; --deep: #2a2450; --fig: #dcd4fa; }
+  :root:not([data-theme="light"])[data-palette="sea"] { --pri: #5cc2b8; --pri-d: #8ad7cf; --pri-soft: #183331; --acc: #f0a070; --acc-soft: #3a281d; --deep: #133837; --fig: #c9ece6; }
+  :root:not([data-theme="light"])[data-palette="forest"] { --pri: #8fbfa9; --pri-d: #b7dac9; --pri-soft: #223029; --acc: #e0906f; --acc-soft: #39271f; --deep: #1d3029; --fig: #9fcab6; }
+}
+/* the primary colour carries meaning: buttons, selected chips, progress; the accent marks body areas and exhale */
+.today-card .today-meta span:not(:empty) { background: rgba(255,255,255,.14); }
+.rl-ic { background: var(--pri-soft); color: var(--pri); }
+.prog-num { color: var(--pri); }
+.lesson-ic { color: var(--pri); background: var(--pri-soft); }
+.tile b { color: var(--ink); }
+.week-card .ring-fg { stroke: var(--pri); }
+.wd.on i { background: var(--pri); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: var(--card); }
+:root[data-theme="dark"] .chip.on { color: var(--bg); }
+.seg a.on { color: var(--ink); }
+.tab.on { color: var(--pri); }
+.flow-ic .fig-near, .flow-ic .fig-torso, .flow-ic .fig-neck { stroke: var(--fig); } .flow-ic .fig-head { fill: var(--fig); }
+.today-card { background: radial-gradient(120% 90% at 0% 110%, color-mix(in srgb, var(--pri) 55%, transparent), transparent 60%), radial-gradient(60% 60% at 100% 0%, rgba(255,255,255,.08), transparent 70%), var(--deep); }
+.today-card::before { display: none; }
+.med-card { background: radial-gradient(100% 120% at 0% 100%, color-mix(in srgb, var(--pri) 40%, transparent), transparent 60%), var(--deep); }
+.fav-flows { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 6px; }
+.fav-flows::-webkit-scrollbar { display: none; }
+.fav-flow { flex: 0 0 132px; display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+.fav-flow .flow-ic { width: 100%; height: 76px; } .fav-flow .flow-ic .fig-thumb { width: 84px; height: 70px; }
+.fav-flow b { font-size: .9rem; } .fav-flow small { color: var(--muted); font-size: .78rem; }
+.mood-card svg { width: 100%; height: 90px; display: block; margin-top: 8px; overflow: visible; }
+.mood-line { fill: none; stroke: var(--pri); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.mood-area { fill: color-mix(in srgb, var(--pri) 14%, transparent); }
+.mood-dot { fill: var(--card); stroke: var(--pri); stroke-width: 2; }
+.mood-scale { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-top: 4px; }

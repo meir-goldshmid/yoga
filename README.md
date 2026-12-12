@@ -11,6 +11,7 @@ A personal Hebrew (RTL) yoga app, built as a gift. Static files only, no build s
 - **Learn tab**: 10 short Hebrew lessons (what yoga is, breath, safety, home practice, sun salutation, alignment, lower back, meditation, props, the eight limbs), each with a 3-question quiz, and a "which pose is this?" game.
 - **Body map** (`#/body`, `js/bodymap.js`, `js/muscles.js`): tap areas on a front/back body (neck, shoulders, arms, chest, upper/lower back, belly, waist, hip flexors, glutes, inner/front/back thigh, calves) or pick a preset (after a day at the computer, lower back, after a run…). Lists matching poses and builds a practice for those areas. Each pose page shows where it works.
 - **Levels**: her practice level (beginner/intermediate/advanced, asked on welcome, in Settings) sets the generator and body-map practices; poses and routines filter by level. Ten growth levels (`js/levels.js`, sprout → star) from points for minutes, sessions, badges and lessons, with a level-up celebration and a suggestion to try the next practice level.
+- **Favourites and history**: heart a routine to pin it on the Practice tab; home offers to repeat the last routine; the progress page charts how she felt after recent sessions.
 - **Custom flow builder**.
 - **Breathing**: box, soft box, 4-7-8, coherent, long exhale, energising, physiological sigh, alternate nostril, humming bee — with an animated breathing orb.
 - **Meditation**: timer with interval bells and synthesised ambient sound (waves, rain, forest birds, fire, singing bowls, deep tone), plus 3 guided meditations (body scan, loving-kindness, breath counting) shown as captions and spoken when a Hebrew voice exists.
@@ -21,7 +22,7 @@ A personal Hebrew (RTL) yoga app, built as a gift. Static files only, no build s
 All data stays in the phone's localStorage. Nothing is sent anywhere.
 
 ## Design
-One calm palette (deep green, warm paper, terracotta accent; four other accents in Settings), Frank Ruhl Libre for titles and Rubik for text, quiet bordered cards. The app's own pose figures are the imagery: routine cards show their signature pose, breathing exercises show their rhythm, lessons and programmes use numerals. Five tabs: Today, Practice, Library (poses + lessons and quiz), Breathe, Me (progress, settings). Copy terms: שיעור = a ready routine, רצף = one she built, תרגול = the activity, פרק = a lesson, רמה = practice level, שלב = growth stage.
+Palettes chosen in Settings (default "Sunrise": coral, dusk navy and warm cream; also Dusk, Sea and Forest), each with a dark mode, Frank Ruhl Libre for titles and Rubik for text, quiet bordered cards. The app's own pose figures are the imagery: routine cards show their signature pose, breathing exercises show their rhythm, lessons and programmes use numerals. Five tabs: Today, Practice, Library (poses + lessons and quiz), Breathe, Me (progress, settings). Copy terms: שיעור = a ready routine, רצף = one she built, תרגול = the activity, פרק = a lesson, רמה = practice level, שלב = growth stage.
 
 ## Personalise
 Edit `js/config.js` (the gift note, signature and app name). Bump `CACHE` in `sw.js` when you change files so installed copies update.

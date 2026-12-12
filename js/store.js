@@ -3,10 +3,11 @@ const KEY = 'yoga-gift-v1';
 const DEFAULTS = {
   v: 1,
   profile: { name: '', since: null, welcomed: false },
-  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', accent: 'forest', level: 1, fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
+  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', palette: 'sunrise', level: 1, fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
   log: [],          // { id, ts, kind: 'flow'|'breath'|'meditate', title, ref, minutes, poses: [], mood, note }
   custom: [],       // { id, name, steps: [[poseId, sec]] }
   favs: [],
+  favFlows: [],     // ready routines she marked with a heart
   badges: {},       // id -> timestamp
   intention: { date: '', text: '' },
   programs: {},     // id -> { start: ts, done: { dayIndex: ts } }

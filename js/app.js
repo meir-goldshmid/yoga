@@ -58,13 +58,14 @@ const bigFig = (pose, opts = {}) => use3d() ? figure3d(pose, { ...opts, cls: (op
 const view3dBtn = () => webglOK() ? h('button', { class: 'chip mode3d' + (use3d() ? ' on' : ''), 'aria-label': 'תצוגת תלת-ממד', onclick: () => { update(x => x.settings.fig3d = !x.settings.fig3d); render(); } }, use3d() ? '3D ✓' : '3D') : null;
 
 // ---------------------------------------------------------------- theme
-const ACCENTS = [['forest', 'ירוק עמוק', '#2f5d50'], ['clay', 'חימר', '#a4553a'], ['plum', 'שזיף', '#6b4d7a'], ['ocean', 'ים', '#2c5f7c'], ['rose', 'ורד', '#a5475f']];
+const PALETTES = [['sunrise', 'זריחה', 'linear-gradient(135deg, #cf5a3e 0 50%, #26314d 50%)'], ['dusk', 'דמדומים', 'linear-gradient(135deg, #5a4bb0 0 50%, #e0785a 50%)'],
+  ['sea', 'ים', 'linear-gradient(135deg, #17736f 0 50%, #e58a55 50%)'], ['forest', 'יער', 'linear-gradient(135deg, #2f5d50 0 50%, #b9603f 50%)']];
 function applyTheme() {
   const t = S().settings.theme;
-  document.documentElement.dataset.accent = S().settings.accent || 'auto';
+  document.documentElement.dataset.palette = S().settings.palette || 'sunrise';
   if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name=theme-color]').content = dark ? '#121614' : '#f3eee6';
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (dark ? '#13151b' : '#fbf6f0');
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
@@ -124,6 +125,11 @@ function welcome() {
 }
 
 // ---------------------------------------------------------------- home
+/** The last ready routine or saved sequence she practised. */
+function lastFlow() {
+  const e = [...S().log].reverse().find(x => x.kind === 'flow' && x.ref && x.ref !== 'gen' && !x.ref.startsWith('p-'));
+  return e ? flowAll().find(f => f.id === e.ref) || null : null;
+}
 function rankPill() {
   const r = rankInfo();
   return h('a', { class: 'rank-pill', href: '#/progress' }, h('span', { class: 'rp-ic' }, r.rank.ic), h('span', {}, `שלב ${r.n} · ${r.rank.name}`),
@@ -178,6 +184,7 @@ function home() {
 
     h('h2', { class: 'sec' }, 'עוד דרכים לתרגל'),
     h('div', { class: 'rows card' },
+      lastFlow() ? row('#/flow/' + lastFlow().id, 'play', `שוב: ${lastFlow().name}`, 'התרגול האחרון שלך') : null,
       row('#/make', 'spark', 'שיעור אישי', 'בחרי זמן ומיקוד, והשיעור מוכן'),
       row('#/body', 'target', 'לפי אזור בגוף', 'צוואר, גב, ירכיים ועוד'),
       row('#/breathe/coherent', 'breath', 'לנשום שלוש דקות', 'נשימה מאוזנת להרגעה'),
@@ -215,7 +222,10 @@ function flows() {
     flowTag = k; chips.querySelectorAll('[data-k]').forEach(c => c.classList.toggle('on', c.dataset.k === k)); paint();
   } }, v)));
   paint();
+  const favs = (S().favFlows || []).map(byFlow).filter(Boolean);
   shell('flows', header('תרגול', null, h('span', { class: 'count' }, FLOWS.length)),
+    favs.length ? h('h2', { class: 'sec' }, 'המועדפים שלי') : null,
+    favs.length ? h('div', { class: 'fav-flows' }, favs.map(f => h('a', { class: 'card fav-flow', href: '#/flow/' + f.id }, thumb(f), h('b', {}, f.name), h('small', {}, mins(totalSec(f.steps)))))) : null,
     h('h2', { class: 'sec' }, 'תוכניות'),
     h('div', { class: 'prog-row' }, PROGRAMS.map(programCard)),
     h('a', { class: 'card make-cta', href: '#/make' }, h('span', { class: 'make-dice' }, icon('spark')),
@@ -233,7 +243,11 @@ function flowDetail(id) {
   const scale = +(sessionStorage.getItem('scale') || 1);
   const steps = expand(f.steps);
   const warn = S().settings.prenatal && steps.some(s => byId[s.id].preg);
-  shell('flows', header(f.name, '#/flows', f.custom ? h('a', { class: 'iconbtn', href: '#/builder/' + f.id, 'aria-label': 'עריכה' }, icon('edit')) : null),
+  const isFav = () => (S().favFlows || []).includes(f.id);
+  const favBtn = f.custom || f.gen ? null : h('button', { class: 'iconbtn' + (isFav() ? ' faved' : ''), 'aria-label': 'מועדף', onclick: () => {
+    update(x => { x.favFlows = isFav() ? x.favFlows.filter(i => i !== f.id) : [...(x.favFlows || []), f.id]; }); favBtn.classList.toggle('faved', isFav()); toast(isFav() ? 'נשמר במועדפים' : 'הוסר מהמועדפים');
+  } }, icon('heart'));
+  shell('flows', header(f.name, '#/flows', f.custom ? h('a', { class: 'iconbtn', href: '#/builder/' + f.id, 'aria-label': 'עריכה' }, icon('edit')) : favBtn),
     h('section', { class: `card flow-hero tone-${f.tone || 'leaf'}` }, thumb(f, 'xl'), h('p', {}, f.sub),
       h('div', { class: 'meta' }, h('span', {}, icon('clock'), mins(totalSec(f.steps) * scale)), h('span', {}, `${steps.length} תנוחות`))),
     warn && h('div', { class: 'banner warn' }, 'במצב היריון: התנוחות המסומנות דורשות התאמה או החלפה. הקשיבי לגוף והתייעצי עם הרופאה או המדריכה.'),
@@ -566,6 +580,7 @@ function progress() {
     h('div', { class: 'tiles' },
       tile('', st, 'ימים ברצף'), tile('', best, 'הרצף הארוך ביותר'), tile('', t.min, 'דקות בסך הכל'), tile('', t.sessions, 'תרגולים')),
     rankCard(),
+    moodCard(),
     h('section', { class: 'card' },
       h('div', { class: 'row between' }, h('b', {}, 'השבוע'), h('span', { class: 'muted small' }, `${w.min} דק׳ · שבוע שעבר ${prev.min}`)),
       h('div', { class: 'bars' }, w.days.map((d, i) => h('div', { class: 'bar' + (i === new Date().getDay() ? ' today' : '') },
@@ -583,6 +598,16 @@ function progress() {
         e.note ? h('p', { class: 'h-note' }, e.note) : null),
       h('button', { class: 'mini', 'aria-label': 'מחיקה', onclick: async () => { if (await ask('למחוק את הרישום?', e.title, 'מחיקה')) { update(x => x.log = x.log.filter(y => y.id !== e.id)); render(); } } }, icon('trash')))))
       : h('div', { class: 'card empty center' }, h('p', {}, 'כאן יופיעו התרגולים שלך.'), h('a', { class: 'btn primary', href: '#/flows' }, 'לתרגול הראשון')));
+}
+function moodCard() {
+  const pts = S().log.filter(e => e.mood != null).slice(-14);
+  if (pts.length < 2) return null;
+  const W = 300, H = 80, x = i => 6 + i * (W - 12) / (pts.length - 1), y = m => H - 6 - m * (H - 12) / 4;
+  const d = pts.map((e, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(e.mood).toFixed(1)}`).join(' ');
+  const avg = pts.reduce((a, e) => a + e.mood, 0) / pts.length;
+  const svg = h('div', { html: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="mood-area" d="${d} L${x(pts.length - 1)} ${H} L${x(0)} ${H} Z"/><path class="mood-line" d="${d}"/>${pts.map((e, i) => `<circle class="mood-dot" cx="${x(i)}" cy="${y(e.mood)}" r="3.5"/>`).join('')}</svg>` });
+  return h('section', { class: 'card mood-card' }, h('div', { class: 'row between' }, h('b', {}, 'איך הרגשת אחרי התרגול'), h('span', { class: 'muted small' }, `${pts.length} תרגולים אחרונים`)),
+    svg.firstChild, h('div', { class: 'mood-scale' }, h('span', {}, 'מהישן לחדש ←'), h('span', {}, `בממוצע ${['😣', '😕', '😌', '😊', '🤩'][Math.round(avg)]}`)));
 }
 function rankCard() {
   const r = rankInfo();
@@ -723,8 +748,8 @@ function settings() {
     webglOK() ? h('section', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, 'הדמות שלי'), h('button', { class: 'btn soft', onclick: lookSheet }, 'תצוגה')), lookPicker()) : null,
     webglOK() ? tog('particles', 'נקודות אור', 'חלקיקים צבעוניים שמרחפים סביב הדמות ונושמים איתה') : null,
     h('div', { class: 'label' }, 'צבעי האפליקציה'),
-    h('div', { class: 'accents' }, ACCENTS.map(([v, l, c]) => h('button', { class: 'accent-sw' + (((s.accent === 'auto' ? 'forest' : s.accent) || 'forest') === v ? ' on' : ''), style: { background: c }, 'aria-label': l,
-      onclick: () => { update(x => x.settings.accent = v); applyTheme(); render(); } }, h('span', {}, l)))),
+    h('div', { class: 'accents' }, PALETTES.map(([v, l, c]) => h('button', { class: 'accent-sw' + ((s.palette || 'sunrise') === v ? ' on' : ''), style: { background: c }, 'aria-label': l,
+      onclick: () => { update(x => x.settings.palette = v); applyTheme(); render(); } }, h('span', {}, l)))),
     h('div', { class: 'label' }, 'מצב תצוגה'),
     h('div', { class: 'chips' }, [['auto', 'אוטומטי'], ['light', 'בהיר'], ['dark', 'כהה']].map(([v, l]) => h('button', { class: 'chip' + (s.theme === v ? ' on' : ''), onclick: () => { update(x => x.settings.theme = v); applyTheme(); render(); } }, l))),
     h('h2', { class: 'sec' }, 'תזכורת'),
