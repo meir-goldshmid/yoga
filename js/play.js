@@ -66,7 +66,7 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
   function show(announce) {
     const s = steps[idx], p = byId[s.id];
     nameEl.textContent = phase === 'prep' ? 'מתכוננות…' : p.he;
-    if (phase === 'prep') nameEl.textContent = 'מתחילות עם: ' + p.he;
+    if (phase === 'prep') nameEl.textContent = 'עוד רגע: ' + p.he;
     saEl.textContent = p.sa;
     sideEl.textContent = s.side ? SIDE[s.side] : ''; sideEl.hidden = !s.side;
     cueEl.textContent = p.cue || '';
@@ -169,7 +169,7 @@ export function playMeditate(root, { minutes, interval, sound, guided, go }) {
   unlock(); keepAwake(true); ambient(sound);
   const G = GUIDED[guided] || null; if (G) { minutes = G.minutes; interval = 0; }
   const total = minutes * 60; let line = 0;
-  const caption = h('p', { class: 'p-cue m-caption' }, G ? '' : 'שבי בנוחות, עצמי עיניים, ותני לנשימה לנשום את עצמה.'); let left = total, done = false, nextBell = interval ? interval * 60 : Infinity;
+  const caption = h('p', { class: 'p-cue m-caption' }, G ? '' : 'שבי בנוחות, עצמי עיניים, ותני לנשימה לזרום כמו שהיא.'); let left = total, done = false, nextBell = interval ? interval * 60 : Infinity;
   const num = h('div', { class: 'm-time' }, fmt(left));
   const playBtn = h('button', { class: 'iconbtn big play', onclick: () => toggle() }, icon('pause'));
   const view = h('div', { class: 'player meditate-player' },
@@ -231,16 +231,16 @@ function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go
   };
   root.replaceChildren(h('div', { class: 'player finish' },
     h('div', { class: 'finish-burst' }, h('div', { class: 'finish-check' }, icon('check'))),
-    h('h1', {}, partial ? 'כל דקה נחשבת' : 'כל הכבוד!'),
+    h('h1', {}, partial ? 'גם זה תרגול' : 'כל הכבוד!'),
     h('p', { class: 'lead' }, `${title} · ${minutes < 1 ? 'פחות מדקה' : Math.round(minutes) + ' דקות'}`),
     h('div', { class: 'finish-stats' },
       h('div', {}, h('b', {}, w.min), h('span', {}, 'דקות השבוע')),
       h('div', {}, ring(w.min / S().settings.goalMin, { size: 64, stroke: 7 }), h('span', {}, `יעד: ${S().settings.goalMin}`)),
       h('div', {}, h('b', {}, w.active), h('span', {}, 'ימי תרגול השבוע'))),
-    goalNow && h('div', { class: 'banner gold' }, '🎯 עמדת ביעד השבועי! איזה יופי'),
-    up && h('div', { class: 'level-up' }, h('div', { class: 'lu-ic' }, up.rank.ic), h('div', {}, h('small', {}, 'עלית רמה!'), h('b', {}, `רמה ${up.n} · ${up.rank.name}`), h('small', {}, up.rank.line))),
-    lvUp ? h('button', { class: 'btn soft wide', onclick: e => { update(s => s.settings.level = lvUp); e.currentTarget.replaceWith(h('div', { class: 'banner soft' }, `✓ מעכשיו השיעורים המותאמים יהיו ברמת ${LEVELS[lvUp]}`)); } },
-      `נראה שאת מוכנה לאתגר: לעבור לרמת ${LEVELS[lvUp]}?`) : null,
+    goalNow && h('div', { class: 'banner gold' }, '🎯 עמדת ביעד השבועי. איזה יופי'),
+    up && h('div', { class: 'level-up' }, h('div', { class: 'lu-ic' }, up.rank.ic), h('div', {}, h('small', {}, 'עלית שלב'), h('b', {}, `שלב ${up.n} · ${up.rank.name}`), h('small', {}, up.rank.line))),
+    lvUp ? h('button', { class: 'btn soft wide', onclick: e => { update(s => s.settings.level = lvUp); e.currentTarget.replaceWith(h('div', { class: 'banner soft' }, `✓ מעכשיו השיעורים שנבנים בשבילך יהיו ברמה ${LEVELS[lvUp]}`)); } },
+      `נראה שאת מוכנה לאתגר. לעבור לרמה ${LEVELS[lvUp]}?`) : null,
     prog && h('div', { class: 'banner soft' }, prog.finished ? `🎓 סיימת את התוכנית "${prog.p.name}"!` : `📅 ${prog.p.name}: יום ${prog.day + 1} מתוך ${prog.p.days.length} הושלם`),
     fresh.length > 0 && h('div', { class: 'new-badges' }, h('div', { class: 'muted' }, fresh.length > 1 ? 'תגים חדשים' : 'תג חדש'),
       fresh.map(b => h('div', { class: 'badge got pop' }, h('div', { class: 'b-ic' }, b.icon), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc))))),

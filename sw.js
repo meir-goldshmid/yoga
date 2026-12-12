@@ -1,5 +1,5 @@
 // Offline support. App files: network first (so updates arrive), cache when offline. Fonts: cache first.
-const CACHE = 'yoga-v6';
+const CACHE = 'yoga-v7';
 const FILES = ['./', 'index.html', 'manifest.json', 'css/style.css', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/figure.js', 'js/poses.js', 'js/flows.js', 'js/play.js', 'js/audio.js', 'js/config.js',
   'js/figure3d.js', 'js/generate.js', 'js/guided.js', 'js/learn.js', 'js/nikud.js', 'js/muscles.js', 'js/bodymap.js', 'js/levels.js'];

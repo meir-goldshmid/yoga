@@ -3,7 +3,7 @@ const KEY = 'yoga-gift-v1';
 const DEFAULTS = {
   v: 1,
   profile: { name: '', since: null, welcomed: false },
-  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', accent: 'auto', level: 1, fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
+  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', accent: 'forest', level: 1, fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
   log: [],          // { id, ts, kind: 'flow'|'breath'|'meditate', title, ref, minutes, poses: [], mood, note }
   custom: [],       // { id, name, steps: [[poseId, sec]] }
   favs: [],
@@ -98,18 +98,18 @@ export const BADGES = [
   { id: 's3', icon: '🔥', name: 'שלושה ברצף', desc: 'רצף של 3 ימים', test: t => t.best >= 3 },
   { id: 's7', icon: '🌈', name: 'שבוע מלא', desc: 'רצף של 7 ימים', test: t => t.best >= 7 },
   { id: 's21', icon: '💎', name: 'הרגל חדש', desc: 'רצף של 21 ימים', test: t => t.best >= 21 },
-  { id: 'n10', icon: '🧘‍♀️', name: 'עשרה תרגולים', desc: '10 תרגולים', test: t => t.sessions >= 10 },
-  { id: 'n50', icon: '🏵️', name: 'חמישים', desc: '50 תרגולים', test: t => t.sessions >= 50 },
+  { id: 'n10', icon: '🧘‍♀️', name: 'עשרה תרגולים', desc: 'השלמת 10 תרגולים', test: t => t.sessions >= 10 },
+  { id: 'n50', icon: '🏵️', name: 'חמישים תרגולים', desc: 'השלמת 50 תרגולים', test: t => t.sessions >= 50 },
   { id: 'm100', icon: '⏳', name: '100 דקות', desc: '100 דקות תרגול', test: t => t.min >= 100 },
   { id: 'm500', icon: '🌳', name: '500 דקות', desc: '500 דקות תרגול', test: t => t.min >= 500 },
   { id: 'm1000', icon: '👑', name: 'אלף דקות', desc: '1000 דקות תרגול', test: t => t.min >= 1000 },
   { id: 'breath', icon: '🌬️', name: 'נושמת עמוק', desc: 'תרגול נשימה ראשון', test: t => t.kinds.breath >= 1 },
   { id: 'medit', icon: '🕯️', name: 'רגע של שקט', desc: 'מדיטציה ראשונה', test: t => t.kinds.meditate >= 1 },
-  { id: 'early', icon: '🌅', name: 'ציפור מוקדמת', desc: 'תרגול לפני 7:30 בבוקר', test: t => t.early },
-  { id: 'night', icon: '🌙', name: 'ינשופה', desc: 'תרגול אחרי 21:30', test: t => t.late },
+  { id: 'early', icon: '🌅', name: 'משכימת קום', desc: 'תרגול לפני 7:30 בבוקר', test: t => t.early },
+  { id: 'night', icon: '🌙', name: 'ציפור לילה', desc: 'תרגול אחרי 21:30', test: t => t.late },
   { id: 'explore', icon: '🧭', name: 'חוקרת', desc: 'תרגלת 20 תנוחות שונות', test: t => t.poses >= 20 },
-  { id: 'allflows', icon: '🗺️', name: 'מכירה הכל', desc: 'סיימת את כל האימונים המוכנים', test: t => t.allFlows },
-  { id: 'creator', icon: '🎨', name: 'יוצרת', desc: 'בנית זרימה משלך', test: t => t.custom >= 1 },
+  { id: 'allflows', icon: '🗺️', name: 'מכירה את כולם', desc: 'סיימת את כל השיעורים המוכנים', test: t => t.allFlows },
+  { id: 'creator', icon: '🎨', name: 'יוצרת', desc: 'בנית רצף משלך', test: t => t.custom >= 1 },
   { id: 'goal', icon: '🎯', name: 'יעד שבועי', desc: 'עמדת ביעד השבועי', test: t => t.goalNow || t.goalWeeks >= 1 },
   { id: 'goal4', icon: '🏆', name: 'חודש של יעדים', desc: 'עמדת ביעד 4 שבועות', test: t => t.goalWeeks >= 4 },
   { id: 'poses40', icon: '🌺', name: 'אוספת תנוחות', desc: 'תרגלת 40 תנוחות שונות', test: t => t.poses >= 40 },
@@ -117,10 +117,10 @@ export const BADGES = [
   { id: 'prog1', icon: '📅', name: 'יום בתוכנית', desc: 'השלמת יום ראשון בתוכנית', test: t => t.progDays >= 1 },
   { id: 'progdone', icon: '🎓', name: 'בוגרת', desc: 'סיימת תוכנית שלמה', test: t => t.progDone >= 1 },
   { id: 'gen', icon: '🎲', name: 'הפתעה', desc: 'תרגלת שיעור שנבנה בשבילך', test: t => t.gens >= 1 },
-  { id: 'learn1', icon: '📖', name: 'סקרנית', desc: 'סיימת שיעור עיוני ראשון', test: t => t.learned >= 1 },
-  { id: 'learn10', icon: '🎓', name: 'יודעת הכל', desc: 'סיימת את כל השיעורים העיוניים', test: t => t.learned >= 10 },
+  { id: 'learn1', icon: '📖', name: 'סקרנית', desc: 'סיימת פרק לימוד ראשון', test: t => t.learned >= 1 },
+  { id: 'learn10', icon: '🎓', name: 'בקיאה', desc: 'סיימת את כל פרקי הלימוד', test: t => t.learned >= 10 },
   { id: 'quiz8', icon: '🧠', name: 'עין חדה', desc: '8 מתוך 10 במשחק התנוחות', test: t => t.quizBest >= 8 },
-  { id: 'breath5', icon: '🫁', name: 'אמנית הנשימה', desc: '5 סוגי נשימה שונים', test: t => t.breathKinds >= 5 },
+  { id: 'breath5', icon: '🫁', name: 'אמנית הנשימה', desc: 'תרגלת 5 סוגי נשימה', test: t => t.breathKinds >= 5 },
 ];
 
 let progLen = {};

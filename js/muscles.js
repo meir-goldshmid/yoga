@@ -1,6 +1,6 @@
 // Which body areas each pose works (stretches or strengthens). Used by the body map, the pose page and the generator.
 export const AREAS = {
-  neck: { he: 'צוואר', ic: '🦒' }, shoulders: { he: 'כתפיים', ic: '🙆‍♀️' }, arms: { he: 'ידיים', ic: '💪' }, chest: { he: 'חזה', ic: '💗' },
+  neck: { he: 'צוואר', ic: '🦒' }, shoulders: { he: 'כתפיים', ic: '🙆‍♀️' }, arms: { he: 'זרועות', ic: '💪' }, chest: { he: 'חזה', ic: '💗' },
   upper: { he: 'גב עליון', ic: '🪽' }, lower: { he: 'גב תחתון', ic: '🌿' }, core: { he: 'בטן', ic: '🔥' }, sides: { he: 'מותניים', ic: '🌙' },
   hipflex: { he: 'מכופפי ירך', ic: '🦋' }, glutes: { he: 'ישבן', ic: '🍑' }, inner: { he: 'ירך פנימית', ic: '🌸' },
   quads: { he: 'ירך קדמית', ic: '🦵' }, hams: { he: 'ירך אחורית', ic: '🧘‍♀️' }, calves: { he: 'שוקיים וקרסוליים', ic: '🦶' },

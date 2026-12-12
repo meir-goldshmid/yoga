@@ -2,7 +2,7 @@
 import { S, totals } from './store.js';
 
 export const RANKS = [
-  { at: 0, ic: '🌱', name: 'נבט', line: 'כל דרך מתחילה בצעד אחד' },
+  { at: 0, ic: '🌱', name: 'נבט', line: 'כאן זה מתחיל' },
   { at: 150, ic: '🌿', name: 'ניצן', line: 'משהו מתחיל לצמוח' },
   { at: 400, ic: '🍃', name: 'עלה', line: 'הגוף כבר מכיר את המזרן' },
   { at: 800, ic: '🌷', name: 'פרח', line: 'נפתחת, נושמת, פורחת' },

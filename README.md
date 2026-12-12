@@ -20,6 +20,9 @@ A personal Hebrew (RTL) yoga app, built as a gift. Static files only, no build s
 
 All data stays in the phone's localStorage. Nothing is sent anywhere.
 
+## Design
+One calm palette (deep green, warm paper, terracotta accent; four other accents in Settings), Frank Ruhl Libre for titles and Rubik for text, quiet bordered cards. The app's own pose figures are the imagery: routine cards show their signature pose, breathing exercises show their rhythm, lessons and programmes use numerals. Five tabs: Today, Practice, Library (poses + lessons and quiz), Breathe, Me (progress, settings). Copy terms: שיעור = a ready routine, רצף = one she built, תרגול = the activity, פרק = a lesson, רמה = practice level, שלב = growth stage.
+
 ## Personalise
 Edit `js/config.js` (the gift note, signature and app name). Bump `CACHE` in `sw.js` when you change files so installed copies update.
 
