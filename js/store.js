@@ -119,7 +119,7 @@ export const BADGES = [
   { id: 'progdone', icon: '🎓', name: 'בוגרת', desc: 'סיימת תוכנית שלמה', test: t => t.progDone >= 1 },
   { id: 'gen', icon: '🎲', name: 'הפתעה', desc: 'תרגלת שיעור שנבנה בשבילך', test: t => t.gens >= 1 },
   { id: 'learn1', icon: '📖', name: 'סקרנית', desc: 'סיימת פרק לימוד ראשון', test: t => t.learned >= 1 },
-  { id: 'learn10', icon: '🎓', name: 'בקיאה', desc: 'סיימת את כל פרקי הלימוד', test: t => t.learned >= 10 },
+  { id: 'learn10', icon: '🎓', name: 'בקיאה', desc: 'סיימת את כל פרקי הלימוד', test: t => t.learned >= 12 },
   { id: 'quiz8', icon: '🧠', name: 'עין חדה', desc: '8 מתוך 10 במשחק התנוחות', test: t => t.quizBest >= 8 },
   { id: 'breath5', icon: '🫁', name: 'אמנית הנשימה', desc: 'תרגלת 5 סוגי נשימה', test: t => t.breathKinds >= 5 },
 ];

@@ -26,7 +26,7 @@ function clock(onTick) {
 // ---------------------------------------------------------------- flow player
 export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d }) {
   const steps = expand(flow.steps).map(s => ({ ...s, sec: Math.max(5, Math.round(s.sec * scale)) }));
-  const total = steps.reduce((a, s) => a + s.sec, 0);
+  let total = steps.reduce((a, s) => a + s.sec, 0);
   let idx = 0, left = S().settings.prep, phase = S().settings.prep > 0 ? 'prep' : 'pose', active = 0, done = false;
   unlock(); keepAwake(true);
 
@@ -49,6 +49,9 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
   const breathLbl = h('div', { class: 'p-breath-lbl' });
   const playBtn = h('button', { class: 'iconbtn big play', 'aria-label': 'השהיה', onclick: () => toggle() }, icon('pause'));
   const amb = localStorage.getItem('yoga-playamb') || 'none';
+  // +15 s: stay longer in the pose you are in
+  const moreBtn = h('button', { class: 'iconbtn more15', 'aria-label': 'עוד 15 שניות בתנוחה', dir: 'ltr', onclick: () => {
+    if (phase !== 'pose') return; steps[idx].sec += 15; total += 15; left += 15; paint(); buzz(15); } }, '+15');
   let breathT = 0, halfSaid = false;
 
   const view = h('div', { class: 'player tone-' + (flow.tone || 'leaf') },
@@ -58,7 +61,7 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
     h('div', { class: 'p-info' }, sideEl, nameEl, saEl, cueEl),
     h('div', { class: 'p-controls' },
       h('button', { class: 'iconbtn', 'aria-label': 'הקודם', onclick: () => jump(idx - 1) }, icon('back')),
-      timer, playBtn,
+      timer, playBtn, moreBtn,
       h('button', { class: 'iconbtn', 'aria-label': 'הבא', onclick: () => jump(idx + 1) }, icon('back', 'flip'))),
     nextEl);
   root.replaceChildren(view);

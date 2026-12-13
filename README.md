@@ -37,3 +37,9 @@ Open http://127.0.0.1:8790. The service worker only registers on HTTPS (GitHub P
 Tested in headless Chrome at 390 px (all screens, a full session, toggles, dark mode, 3D with software WebGL). Not tested on a real iPhone or Android, real Hebrew speech, real vibration, or home-screen install.
 
 General guidance, not medical advice. The pose cautions and pregnancy flags have not been reviewed by a yoga teacher or clinician.
+
+### Round 7
+- Home: "איך את מרגישה עכשיו?" picker that opens a matching routine.
+- Player: +15 s button to stay longer in a pose.
+- Progress: monthly challenge (8/12/16 practice days by level) and her most-practised poses.
+- Two new lessons: sleep, and yoga during the workday (12 in total).

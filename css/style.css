@@ -661,3 +661,14 @@ body { font-weight: 400; letter-spacing: 0; }
 .mood-area { fill: color-mix(in srgb, var(--pri) 14%, transparent); }
 .mood-dot { fill: var(--card); stroke: var(--pri); stroke-width: 2; }
 .mood-scale { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+/* Feel picker, monthly goal, top poses, +15 */
+.feel-card .chips { margin-top: 10px; }
+.month-dots { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.month-dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); }
+.month-dots i.on { background: var(--pri); border-color: var(--pri); }
+.top-poses .tp-row { display: flex; gap: 10px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; }
+.tp { flex: 0 0 86px; text-align: center; color: inherit; text-decoration: none; background: var(--bg2); border-radius: 14px; padding: 8px 4px; }
+.tp .fig-thumb { width: 64px; height: 56px; display: block; margin: 0 auto 4px; }
+.tp b { display: block; font-size: .82rem; line-height: 1.2; } .tp small { font-size: .74rem; }
+.iconbtn.more15 { font-weight: 700; font-size: .9rem; font-family: inherit; }

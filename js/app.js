@@ -143,6 +143,13 @@ function suggested() {
   return byFlow(rot.find(id => !done.has(id)) || rot[0]);
 }
 const byFlow = id => FLOWS.find(f => f.id === id);
+// "How do you feel right now?" -> a routine that fits
+const FEELS = [['עייפה', () => new Date().getHours() < 12 ? 'wakeup' : 'gentle'], ['לחוצה', 'calm'], ['הגב תפוס', 'back'],
+  ['צוואר וכתפיים', 'neckshoulders'], ['חסרת אנרגיה', 'energy'], ['לא נרדמת', 'night'], ['כואב הראש', 'headache'], ['רוצה להתחזק', 'strong']];
+function feelCard() {
+  return h('section', { class: 'card feel-card' }, h('b', {}, 'איך את מרגישה עכשיו?'),
+    h('div', { class: 'chips' }, FEELS.map(([l, f]) => h('a', { class: 'chip', href: '#/flow/' + (typeof f === 'function' ? f() : f) }, l))));
+}
 
 function home() {
   const s = S(), w = week(), st = streak(), goal = s.settings.goalMin, frac = w.min / goal;
@@ -172,6 +179,7 @@ function home() {
       h('span', { class: 'today-play', 'aria-hidden': 'true' }, icon('play'))),
 
     activeProgram() ? programNext(activeProgram()) : null,
+    feelCard(),
 
     h('section', { class: 'card week-card' },
       h('div', { class: 'goal-ring' }, ring(frac, { size: 96, stroke: 9, cls: frac >= 1 ? 'done' : '' }),
@@ -580,7 +588,9 @@ function progress() {
     h('div', { class: 'tiles' },
       tile('', st, 'ימים ברצף'), tile('', best, 'הרצף הארוך ביותר'), tile('', t.min, 'דקות בסך הכל'), tile('', t.sessions, 'תרגולים')),
     rankCard(),
+    monthCard(),
     moodCard(),
+    topPoses(),
     h('section', { class: 'card' },
       h('div', { class: 'row between' }, h('b', {}, 'השבוע'), h('span', { class: 'muted small' }, `${w.min} דק׳ · שבוע שעבר ${prev.min}`)),
       h('div', { class: 'bars' }, w.days.map((d, i) => h('div', { class: 'bar' + (i === new Date().getDay() ? ' today' : '') },
@@ -598,6 +608,26 @@ function progress() {
         e.note ? h('p', { class: 'h-note' }, e.note) : null),
       h('button', { class: 'mini', 'aria-label': 'מחיקה', onclick: async () => { if (await ask('למחוק את הרישום?', e.title, 'מחיקה')) { update(x => x.log = x.log.filter(y => y.id !== e.id)); render(); } } }, icon('trash')))))
       : h('div', { class: 'card empty center' }, h('p', {}, 'כאן יופיעו התרגולים שלך.'), h('a', { class: 'btn primary', href: '#/flows' }, 'לתרגול הראשון')));
+}
+const MONTH_GOAL = [0, 8, 12, 16];
+function monthCard() {
+  const now = new Date(), key = now.toISOString().slice(0, 7), lv = S().settings.level || 1, goal = MONTH_GOAL[lv] || 12;
+  const days = new Set(S().log.filter(e => dayKey(e.ts).slice(0, 7) === dayKey().slice(0, 7)).map(e => dayKey(e.ts))).size;
+  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  const name = now.toLocaleDateString('he-IL', { month: 'long' });
+  return h('section', { class: 'card month-card' },
+    h('div', { class: 'row between' }, h('b', {}, `האתגר של ${name}`), h('span', { class: 'muted small' }, days >= goal ? 'הושג!' : `עוד ${left} ימים בחודש`)),
+    h('p', { class: 'muted small' }, `לתרגל ב-${goal} ימים שונים החודש`),
+    h('div', { class: 'month-dots' }, [...Array(goal)].map((_, i) => h('i', { class: i < days ? 'on' : '' }))),
+    h('div', { class: 'small' }, days >= goal ? `כל הכבוד, ${days} ימי תרגול החודש` : `${days} מתוך ${goal} ימים`));
+}
+function topPoses() {
+  const c = {}; S().log.forEach(e => (e.poses || []).forEach(p => c[p] = (c[p] || 0) + 1));
+  const top = Object.entries(c).filter(([id]) => byId[id]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (top.length < 3) return null;
+  return h('section', { class: 'card top-poses' }, h('b', {}, 'התנוחות שלך'), h('p', { class: 'muted small' }, 'אלה שתרגלת הכי הרבה'),
+    h('div', { class: 'tp-row' }, top.map(([id, n]) => h('a', { class: 'tp', href: '#/pose/' + id },
+      figure(byId[id].pose, { cls: 'fig-thumb' }).el, h('b', {}, byId[id].he), h('small', { class: 'muted' }, `${n} פעמים`)))));
 }
 function moodCard() {
   const pts = S().log.filter(e => e.mood != null).slice(-14);
