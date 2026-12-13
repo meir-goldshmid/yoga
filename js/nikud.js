@@ -1,6 +1,7 @@
 // Vocalized (nikud) versions of everything the app says aloud, so text-to-speech pronounces it correctly.
 // The screen shows the plain text; speech uses these. Regenerate when spoken text changes.
 export const NIKUD = {
+  "שיא חדש": "שִׂיא חָדָשׁ",
   "מתכוננות": "מִתְכּוֹנְנוֹת",
   "כל הכבוד. סיימת את התרגול": "כׇּל הַכָּבוֹד. סִייַּמְתְּ אֶת הַתִּרְגּוּל",
   "צד ימין": "צַד יָמִין",

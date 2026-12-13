@@ -43,3 +43,9 @@ General guidance, not medical advice. The pose cautions and pregnancy flags have
 - Player: +15 s button to stay longer in a pose.
 - Progress: monthly challenge (8/12/16 practice days by level) and her most-practised poses.
 - Two new lessons: sleep, and yoga during the workday (12 in total).
+
+### Round 8
+- Hold challenge (`#/hold/<pose>`) for 16 strength and balance poses, with a personal best per pose and "השיאים שלי" on the progress page.
+- "תרגול הפתעה" on home: a random routine at her level that she hasn't done this week.
+- Four routines (34 in total): warm-up before a run, sun salutation B, 5 minutes for the back, open hips.
+- Two breathing exercises (11 in total): triangle breathing, breathing for sleep.

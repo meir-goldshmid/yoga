@@ -5,6 +5,12 @@ const sun = () => [
   ['updog', 6], ['downdog', 20], ['halflift', 5], ['fold', 8], ['upsalute', 6], ['mountain', 6]
 ];
 
+// Sun salutation B: chair and warrior 1 added to the classic round.
+const sunB = () => [
+  ['mountain', 6], ['chair', 10], ['fold', 6], ['halflift', 4], ['plank', 6], ['chaturanga', 4], ['updog', 5], ['downdog', 12],
+  ['w1', 15], ['downdog', 10], ['halflift', 4], ['fold', 6], ['chair', 10], ['mountain', 6]
+];
+
 // Moon salutation (Chandra Namaskar), a slow side-to-side flow done on the floor and standing.
 const moon = () => [
   ['mountain', 8], ['upsalute', 8], ['goddess', 12], ['skandasana', 12], ['lowlunge', 12], ['child', 15], ['lowlunge', 12], ['skandasana', 12], ['goddess', 12], ['upsalute', 8], ['mountain', 8]
@@ -77,6 +83,17 @@ export const FLOWS = [
     steps: [['kneeschest', 40], ['supineleg', 30], ['supinetwist', 40], ['happybaby', 30], ['bridge', 20], ['easy', 45], ['neck', 30], ['vajra', 30], ['table', 10], ['cat', 8], ['cow', 8], ['child', 30]] },
 ];
 
+FLOWS.push(
+  { id: 'prerun', tag: 'energy', name: 'חימום לפני ריצה', sub: 'להעיר את הרגליים והירכיים לפני שיוצאות לדרך', icon: '👟', level: 1, tone: 'fire',
+    steps: [['mountain', 10], ['upsalute', 6], ['fold', 15], ['halflift', 6], ['lowlunge', 20], ['downdog', 25], ['threeleg', 10], ['highlunge', 20], ['chair', 20], ['w2', 20], ['tree', 20], ['mountain', 10]] },
+  { id: 'sunb', tag: 'energy', name: 'ברכת השמש ב׳', sub: 'הגרסה החזקה: כיסא ולוחמת 1 בכל סבב', icon: '🔥', level: 2, tone: 'sun',
+    steps: [...sunB(), ...sunB(), ...sunB(), ['child', 40]] },
+  { id: 'back5', tag: 'short', name: '5 דקות לגב', sub: 'שחרור מהיר לגב התחתון, על הרצפה', icon: '🌱', level: 1, tone: 'leaf',
+    steps: [['child', 40], ['cat', 6], ['cow', 6], ['cat', 6], ['cow', 6], ['cat', 6], ['cow', 6], ['sphinx', 30], ['kneeschest', 30], ['supinetwist', 30], ['corpse', 40]] },
+  { id: 'hipsopen', tag: 'flex', name: 'ירכיים חופשיות', sub: 'פחות מתוח, יותר רך: לאנג׳ים, יונה ופרפר', icon: '🦋', level: 2, tone: 'rose',
+    steps: [['table', 10], ['cat', 6], ['cow', 6], ['downdog', 25], ['lowlunge', 30], ['lizard', 35], ['pigeon', 50], ['butterfly', 45], ['happybaby', 40], ['reclinedbutterfly', 60], ['corpse', 90]] },
+);
+
 export const BREATHS = [
   { id: 'box', name: 'נשימת קופסה', sub: 'מרגיעה ומחדדת ריכוז', icon: '◻️', pattern: [['in', 4], ['hold', 4], ['out', 4], ['hold', 4]], rounds: 8 },
   { id: '478', name: 'נשימת 4-7-8', sub: 'לפני השינה או ברגע של לחץ', icon: '🌙', pattern: [['in', 4], ['hold', 7], ['out', 8]], rounds: 5 },
@@ -89,6 +106,8 @@ export const BREATHS = [
     note: 'סגרי את הנחיר הימני באגודל ימין, ואת השמאלי בקמיצה. עקבי אחרי ההנחיות על המסך.' },
   { id: 'bee', name: 'נשימת דבורה', sub: 'בהראמרי: זמזום רך בנשיפה שמרגיע את הראש', icon: '🐝', pattern: [['in', 4], ['hum', 8]], rounds: 8,
     note: 'שאפי דרך האף, ובנשיפה זמזמי ״מממ״ עם שפתיים סגורות. אפשר לסגור את האוזניים בעדינות עם האגודלים.' },
+  { id: 'triangle', name: 'נשימה משולשת', sub: 'שאיפה, החזקה, נשיפה: שלושה צדדים שווים', icon: '🔺', pattern: [['in', 4], ['hold', 4], ['out', 4]], rounds: 10 },
+  { id: 'sleepy', name: 'נשימה לשינה', sub: 'נשיפה ארוכה ועצירה קצרה, לפני שנרדמים', icon: '💤', pattern: [['in', 4], ['out', 7], ['hold', 2]], rounds: 10 },
   { id: 'soft', name: 'קופסה רכה', sub: 'גרסה קלה וקצרה של נשימת קופסה', icon: '🟩', pattern: [['in', 3], ['hold', 3], ['out', 3], ['hold', 3]], rounds: 10 },
 ];
 export const PHASE = { in: 'שאיפה', in2: 'עוד קצת', out: 'נשיפה', hold: 'החזקה', inL: 'שאיפה משמאל', inR: 'שאיפה מימין', outL: 'נשיפה משמאל', outR: 'נשיפה מימין', hum: 'זמזום בנשיפה' };

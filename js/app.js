@@ -143,6 +143,13 @@ function suggested() {
   return byFlow(rot.find(id => !done.has(id)) || rot[0]);
 }
 const byFlow = id => FLOWS.find(f => f.id === id);
+/** A ready routine at her level that she hasn't done in the last week. */
+function surprise() {
+  const lv = S().settings.level || 1, recent = new Set(S().log.filter(e => Date.now() - e.ts < 7 * 864e5).map(e => e.ref));
+  const pool = FLOWS.filter(f => (f.level || 1) <= lv && f.id !== 'prenatal' && !recent.has(f.id));
+  const list = pool.length ? pool : FLOWS.filter(f => (f.level || 1) <= lv);
+  return list[Math.floor(Math.random() * list.length)];
+}
 // "How do you feel right now?" -> a routine that fits
 const FEELS = [['עייפה', () => new Date().getHours() < 12 ? 'wakeup' : 'gentle'], ['לחוצה', 'calm'], ['הגב תפוס', 'back'],
   ['צוואר וכתפיים', 'neckshoulders'], ['חסרת אנרגיה', 'energy'], ['לא נרדמת', 'night'], ['כואב הראש', 'headache'], ['רוצה להתחזק', 'strong']];
@@ -197,6 +204,7 @@ function home() {
       row('#/body', 'target', 'לפי אזור בגוף', 'צוואר, גב, ירכיים ועוד'),
       row('#/breathe/coherent', 'breath', 'לנשום שלוש דקות', 'נשימה מאוזנת להרגעה'),
       row('#/meditate', 'moon', 'מדיטציה', 'טיימר שקט או מדיטציה מודרכת'),
+      row('#/flows', 'spark', 'תרגול הפתעה', 'שיעור שלא עשית השבוע', e => { e.preventDefault(); go('#/flow/' + surprise().id); }),
       row('#/flow/quick', 'clock', 'חמש דקות לעצמי', 'הפסקה קצרה באמצע היום')),
 
     h('section', { class: 'card intention' }, h('div', { class: 'label' }, 'הכוונה שלי להיום'), intent),
@@ -502,6 +510,7 @@ function poseDetail(id) {
       p.focus?.length ? h('div', { class: 'focus-tags' }, p.focus.map(t => h('span', {}, '#' + (FOCUS_HE[t] || t)))) : null),
     S().settings.prenatal && p.preg && h('div', { class: 'banner warn' }, 'בהיריון: עדיף לוותר על התנוחה הזאת או להתאים אותה. התייעצי עם הרופאה או עם מדריכה ליוגה בהיריון.'),
     h('button', { class: 'btn primary wide', onclick: () => go('#/play/p-' + id) }, icon('play'), `לתרגל עכשיו · ${fmt(p.hold)}${p.sided ? ' לכל צד' : ''}`),
+    HOLDS.includes(id) ? h('a', { class: 'btn ghost wide hold-link', href: '#/hold/' + id }, icon('clock'), 'אתגר החזקה' + ((S().holds || {})[id] ? ` · השיא שלך ${fmt(S().holds[id])}` : '')) : null,
     h('h2', { class: 'sec' }, 'איך עושים'),
     h('ol', { class: 'howto' }, p.steps.map(s => h('li', {}, s))),
     h('h2', { class: 'sec' }, 'למה זה טוב'),
@@ -591,6 +600,7 @@ function progress() {
     monthCard(),
     moodCard(),
     topPoses(),
+    holdsCard(),
     h('section', { class: 'card' },
       h('div', { class: 'row between' }, h('b', {}, 'השבוע'), h('span', { class: 'muted small' }, `${w.min} דק׳ · שבוע שעבר ${prev.min}`)),
       h('div', { class: 'bars' }, w.days.map((d, i) => h('div', { class: 'bar' + (i === new Date().getDay() ? ' today' : '') },
@@ -608,6 +618,39 @@ function progress() {
         e.note ? h('p', { class: 'h-note' }, e.note) : null),
       h('button', { class: 'mini', 'aria-label': 'מחיקה', onclick: async () => { if (await ask('למחוק את הרישום?', e.title, 'מחיקה')) { update(x => x.log = x.log.filter(y => y.id !== e.id)); render(); } } }, icon('trash')))))
       : h('div', { class: 'card empty center' }, h('p', {}, 'כאן יופיעו התרגולים שלך.'), h('a', { class: 'btn primary', href: '#/flows' }, 'לתרגול הראשון')));
+}
+// ---------------------------------------------------------------- hold challenge
+const HOLDS = ['plank', 'forearmplank', 'sideplank', 'boat', 'chair', 'tree', 'w2', 'w3', 'downdog', 'squat', 'dolphin', 'crow', 'bridge', 'locust', 'goddess', 'eagle'];
+function holdPage(id) {
+  const p = byId[id]; if (!p || !HOLDS.includes(id)) return go('#/poses');
+  const fig = bigFig(p.pose, { cls: 'fig-detail' });
+  const best = () => (S().holds || {})[id] || 0;
+  const num = h('div', { class: 'hold-num' }, '0:00'), bestEl = h('div', { class: 'muted' }), msg = h('p', { class: 'hold-msg' });
+  let t0 = 0, run = false, raf = 0, nextBell = 15;
+  const paintBest = () => bestEl.textContent = best() ? `השיא שלך: ${fmt(best())}` : 'עוד אין שיא. זה הזמן לקבוע אחד';
+  const tick = () => { const s = (performance.now() - t0) / 1000; num.textContent = fmt(Math.floor(s));
+    if (s >= nextBell) { nextBell += 15; navigator.vibrate?.(20); } raf = requestAnimationFrame(tick); };
+  const btn = h('button', { class: 'btn primary wide big-btn', onclick: () => {
+    if (!run) { unlock(); run = true; t0 = performance.now(); nextBell = 15; msg.textContent = 'נושמות לאט. עוצרות כשהיציבה מתחילה להישבר.'; btn.replaceChildren(icon('pause'), 'עצירה'); tick(); return; }
+    run = false; cancelAnimationFrame(raf); const s = Math.floor((performance.now() - t0) / 1000);
+    btn.replaceChildren(icon('play'), 'עוד ניסיון');
+    if (s >= 5 && s > best()) { update(x => { x.holds = { ...(x.holds || {}), [id]: s }; }); msg.textContent = `שיא חדש: ${fmt(s)}!`; say('שיא חדש', nk('שיא חדש')); confetti(); }
+    else msg.textContent = s < 5 ? 'קצר מדי כדי להיחשב. נסי שוב כשאת מוכנה.' : `${fmt(s)}. נשמי, נוחי, ואפשר לנסות שוב.`;
+    paintBest();
+  } }, icon('play'), 'התחלה');
+  paintBest();
+  shell('poses', header('אתגר החזקה', '#/pose/' + id),
+    h('section', { class: 'card hold-card center' }, h('h2', {}, p.he), fig.el, num, bestEl, msg),
+    btn,
+    h('div', { class: 'banner soft' }, 'החזקה טובה היא החזקה עם נשימה וגב ארוך. ברגע שהצורה נשברת, עדיף לעצור ולנסות שוב אחרי מנוחה.'));
+  return () => cancelAnimationFrame(raf);
+}
+function holdsCard() {
+  const r = Object.entries(S().holds || {}).filter(([id]) => byId[id]);
+  if (!r.length) return null;
+  return h('section', { class: 'card' }, h('b', {}, 'השיאים שלי'),
+    h('div', { class: 'rows' }, r.sort((a, b) => b[1] - a[1]).map(([id, s]) => h('a', { class: 'row-link', href: '#/hold/' + id },
+      h('span', { class: 'grow' }, h('b', {}, byId[id].he)), h('b', { class: 'hold-rec' }, fmt(s))))));
 }
 const MONTH_GOAL = [0, 8, 12, 16];
 function monthCard() {
@@ -842,6 +885,7 @@ function render() {
     case 'quiz': r = quizGame(); break;
     case 'poses': r = poses(); break;
     case 'pose': r = poseDetail(arg); break;
+    case 'hold': r = holdPage(arg); break;
     case 'breathe': r = arg ? breathSetup(arg) : breathe(); break;
     case 'meditate': r = meditate(); break;
     case 'progress': r = progress(); countUp(); break;
