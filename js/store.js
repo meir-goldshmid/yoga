@@ -3,7 +3,7 @@ const KEY = 'yoga-gift-v1';
 const DEFAULTS = {
   v: 1,
   profile: { name: '', since: null, welcomed: false },
-  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', palette: 'sunrise', level: 1, fig3d: true, outfit: 'sage', skin: 1, particles: true, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
+  settings: { voice: true, voiceName: '', voiceRate: .92, nikud: true, sounds: true, vibrate: true, theme: 'auto', palette: 'studio', level: 1, fig3d: true, outfit: 'sage', skin: 1, prenatal: false, shabbat: true, goalMin: 60, goalDays: 3, prep: 5 },
   log: [],          // { id, ts, kind: 'flow'|'breath'|'meditate', title, ref, minutes, poses: [], mood, note }
   custom: [],       // { id, name, steps: [[poseId, sec]] }
   favs: [],
@@ -20,6 +20,8 @@ const DEFAULTS = {
 let state;
 try { state = merge(structuredClone(DEFAULTS), JSON.parse(localStorage.getItem(KEY) || '{}')); }
 catch { state = structuredClone(DEFAULTS); }
+// the old default palette was saved for everyone, chosen or not: move it to the new default once
+if (!state.settings.look2) { if (state.settings.palette === 'sunrise') state.settings.palette = 'studio'; state.settings.look2 = true; }
 
 function merge(base, saved) {
   for (const k in saved) {

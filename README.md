@@ -22,7 +22,7 @@ A personal Hebrew (RTL) yoga app, built as a gift. Static files only, no build s
 All data stays in the phone's localStorage. Nothing is sent anywhere.
 
 ## Design
-Palettes chosen in Settings (default "Sunrise": coral, dusk navy and warm cream; also Dusk, Sea and Forest), each with a dark mode, Frank Ruhl Libre for titles and Rubik for text, quiet bordered cards. The app's own pose figures are the imagery: routine cards show their signature pose, breathing exercises show their rhythm, lessons and programmes use numerals. Five tabs: Today, Practice, Library (poses + lessons and quiz), Breathe, Me (progress, settings). Copy terms: שיעור = a ready routine, רצף = one she built, תרגול = the activity, פרק = a lesson, רמה = practice level, שלב = growth stage.
+Palettes chosen in Settings (default "Sunrise": coral, dusk navy and warm cream; also Dusk, Sea and Forest), each with a dark mode, Frank Ruhl Libre for titles and Rubik for text, quiet bordered cards. The app's own pose figures are the imagery: routine cards show their signature pose, breathing exercises show their rhythm, lessons and programmes use numerals. Three tabs: Today (week strip, one practice with a start button, programmes), Practice (routines, plus breathing, poses and lessons, body areas, generator), Me (progress, journal). Copy terms: שיעור = a ready routine, רצף = one she built, תרגול = the activity, פרק = a lesson, רמה = practice level, שלב = growth stage.
 
 ## Personalise
 Edit `js/config.js` (the gift note, signature and app name). Bump `CACHE` in `sw.js` when you change files so installed copies update.
@@ -49,3 +49,17 @@ General guidance, not medical advice. The pose cautions and pregnancy flags have
 - "תרגול הפתעה" on home: a random routine at her level that she hasn't done this week.
 - Four routines (34 in total): warm-up before a run, sun salutation B, 5 minutes for the back, open hips.
 - Two breathing exercises (11 in total): triangle breathing, breathing for sleep.
+
+### Round 9: simpler
+- Three tabs instead of five, and a short home screen: this week, one practice to start, programmes with days left.
+- "להתחיל" on home starts playing at once. With an active programme it plays the next day.
+- Folded by default: routine length and sound, the feel picker and surprise practice (Practice tab), growth stages, badges, heatmap and charts (Me tab).
+- Moved: pose of the day to the lessons page, daily intention to Me. Removed: the daily phrase and the growth-stage pill on home.
+
+### Round 10: a real-looking woman, and a plainer design
+- The 3D figure is now a human body with skin, hair and sportswear, posed for all 86 poses (`js/body3d.js`, `js/pose3d.js`, `model/`). If the model or WebGL fails, the 2D figure is shown instead.
+- The body, skin, hair and clothes come from [MakeHuman](http://www.makehumancommunity.org/) and are CC0. `tools/bake-figure.py <MakeHuman assets folder> model` rebuilds `model/`.
+- `img/poses/` holds one picture of her per pose. `tools/pose-photos.html` renders them (`window.ids`, `window.photo(id)`); redo them after changing a pose.
+- New default look "סטודיו": white page, one typeface, thin lines instead of cards, no emoji. Anyone on the old default moves to it once; the old palettes are still in Settings.
+- Confetti only for the weekly goal, a finished programme or a new hold record.
+- New logo: the letter נ drawn as a person sitting and reaching for her toes (`icons/`).

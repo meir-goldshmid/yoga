@@ -1,11 +1,11 @@
-import { h, icon, fmt, mins, sheet, ask, toast, ring, confetti } from './ui.js';
+import { h, icon, fmt, mins, sheet, ask, toast, confetti } from './ui.js';
 import { figure, BASE } from './figure.js';
 import { figure3d, webglOK, setLook, OUTFITS, SKINS } from './figure3d.js';
 import { generate, FOCI } from './generate.js';
 import { POSES, byId, CATS, LEVELS } from './poses.js';
 import { FLOWS, BREATHS, PROGRAMS, FLOW_TAGS, PHASE, expand, totalSec } from './flows.js';
 import { S, update, save, streak, bestStreak, week, totals, BADGES, minutesByDay, dayKey, exportData, importData, resetAll, checkBadges, setProgramLengths } from './store.js';
-import { playFlow, playBreath, playMeditate } from './play.js';
+import { playFlow, playBreath, playMeditate, MOODS } from './play.js';
 import { hasHebrewVoice, hebrewVoices, refreshVoice, say, unlock, AMBIENT } from './audio.js';
 import { nk } from './nikud.js';
 import { GIFT, APP_NAME } from './config.js';
@@ -17,18 +17,12 @@ import { RANKS, rankInfo } from './levels.js';
 
 const app = document.getElementById('app');
 const DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-const PHRASES = [
-  'גוף רגוע, לב רגוע.', 'מספיקות עשר דקות כדי לחזור לעצמך.', 'גם צעד קטן הוא התקדמות.', 'היום תקשיבי לגוף. הוא יודע.',
-  'שאיפה של כוח, נשיפה של שחרור.', 'לא צריך להיות מושלמת, רק נוכחת.', 'תרגול הוא זמן שאת נותנת לעצמך.', 'לאט זה גם קצב.',
-  'תמיד אפשר לחזור למזרן.', 'תני לנשימה להוביל.', 'אפשר להתחיל מאיפה שאת נמצאת היום.', 'רכות היא גם כוח.',
-  'מה שעשית אתמול לא קובע מה תעשי היום.', 'מותר לנוח. מנוחה היא חלק מהתרגול.', 'כתפיים למטה, לב למעלה.'
-];
 const dayNum = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
 const go2 = go;
 setProgramLengths(Object.fromEntries(PROGRAMS.map(p => [p.id, p.days.length])));
 const use3d = () => S().settings.fig3d && webglOK();
-const syncLook = () => { const st = S().settings; setLook({ outfit: st.outfit, skin: st.skin, particles: st.particles }); };
+const syncLook = () => { const st = S().settings; setLook({ outfit: st.outfit, skin: st.skin }); };
 syncLook();
 /** Swatches for outfit and skin tone; changes apply live to every 3D figure on screen. */
 function lookPicker() {
@@ -53,16 +47,18 @@ function lookSheet() {
     { onClose: () => { clearInterval(loop); setTimeout(() => prev.dispose(), 300); } });
 }
 const lookBtn = () => use3d() ? h('button', { class: 'chip mode3d', 'aria-label': 'צבעי הדמות', onclick: lookSheet }, 'צבעים') : null;
+/** A photo of the 3D woman in this pose (made once by tools/pose-photos.html). */
+const pic = (p, { mirror = false, cls = '' } = {}) => h('img', { class: 'pic ' + cls + (mirror ? ' flip' : ''), src: `img/poses/${p.id}.webp`, alt: '', loading: 'lazy', decoding: 'async' });
 /** The large figure: 3D when enabled and supported, otherwise the 2D drawing. */
 const bigFig = (pose, opts = {}) => use3d() ? figure3d(pose, { ...opts, cls: (opts.cls || '') + ' fig3d-big' }) : figure(pose, opts);
-const view3dBtn = () => webglOK() ? h('button', { class: 'chip mode3d' + (use3d() ? ' on' : ''), 'aria-label': 'תצוגת תלת-ממד', onclick: () => { update(x => x.settings.fig3d = !x.settings.fig3d); render(); } }, use3d() ? '3D ✓' : '3D') : null;
+const view3dBtn = () => webglOK() ? h('button', { class: 'chip mode3d' + (use3d() ? ' on' : ''), 'aria-label': 'תצוגת תלת-ממד', onclick: () => { update(x => x.settings.fig3d = !x.settings.fig3d); render(); } }, '3D') : null;
 
 // ---------------------------------------------------------------- theme
-const PALETTES = [['sunrise', 'זריחה', 'linear-gradient(135deg, #cf5a3e 0 50%, #26314d 50%)'], ['dusk', 'דמדומים', 'linear-gradient(135deg, #5a4bb0 0 50%, #e0785a 50%)'],
+const PALETTES = [['studio', 'סטודיו', 'linear-gradient(135deg, #2f6b55 0 50%, #d7e3e8 50%)'], ['sunrise', 'זריחה', 'linear-gradient(135deg, #cf5a3e 0 50%, #26314d 50%)'], ['dusk', 'דמדומים', 'linear-gradient(135deg, #5a4bb0 0 50%, #e0785a 50%)'],
   ['sea', 'ים', 'linear-gradient(135deg, #17736f 0 50%, #e58a55 50%)'], ['forest', 'יער', 'linear-gradient(135deg, #2f5d50 0 50%, #b9603f 50%)']];
 function applyTheme() {
   const t = S().settings.theme;
-  document.documentElement.dataset.palette = S().settings.palette || 'sunrise';
+  document.documentElement.dataset.palette = S().settings.palette || 'studio';
   if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (dark ? '#13151b' : '#fbf6f0');
@@ -70,8 +66,8 @@ function applyTheme() {
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 
 // ---------------------------------------------------------------- shell
-const TABS = [['home', 'היום', 'home'], ['flows', 'תרגול', 'flows'], ['poses', 'ספרייה', 'book'], ['breathe', 'נשימה', 'breath'], ['progress', 'אני', 'user']];
-const TAB_OF = { learn: 'poses' };
+const TABS = [['home', 'היום', 'home'], ['flows', 'תרגול', 'flows'], ['progress', 'אני', 'user']];
+const TAB_OF = { learn: 'flows', poses: 'flows', breathe: 'flows' };
 function shell(tab, ...content) {
   tab = TAB_OF[tab] || tab; document.body.dataset.tab = tab;
   const main = h('main', { class: 'page' }, content);
@@ -83,6 +79,10 @@ function shell(tab, ...content) {
 const header = (title, back, extra) => h('header', { class: 'top' },
   back ? h('a', { class: 'iconbtn', href: back, 'aria-label': 'חזרה' }, icon('back')) : null,
   h('h1', {}, title), extra || h('span'));
+/** Closed-by-default section for things that are useful but not needed every day. */
+const more = (title, ...kids) => h('details', { class: 'more' }, h('summary', {}, h('span', {}, title), icon('down')), h('div', { class: 'more-in' }, kids));
+const rowLink = (href, ic, title, sub, onclick) => h('a', { class: 'row-link', href, onclick }, h('span', { class: 'rl-ic' }, icon(ic)),
+  h('span', { class: 'grow' }, h('b', {}, title), h('small', {}, sub)), icon('back', 'flip rl-go'));
 
 function flowAll() { return [...FLOWS, ...S().custom.map(c => ({ ...c, icon: '✨', tone: 'lilac', sub: 'רצף שבנית', level: 1, custom: true }))]; }
 function findFlow(id) {
@@ -108,7 +108,7 @@ function welcome() {
   app.replaceChildren(h('div', { class: 'welcome' },
     h('div', { class: 'blob b1' }), h('div', { class: 'blob b2' }),
     h('div', { class: 'w-card' },
-      h('div', { class: 'gift-tag' }, '🎁 ' + GIFT.title),
+      h('div', { class: 'gift-tag' }, GIFT.title),
       fig.el,
       h('h1', { class: 'brand' }, APP_NAME),
       h('p', { class: 'lead' }, GIFT.note),
@@ -119,7 +119,7 @@ function welcome() {
       h('button', { class: 'btn primary wide', onclick: () => {
         unlock(); clearInterval(loop);
         update(s => { s.profile.name = name.value.trim(); s.profile.welcomed = true; s.settings.goalMin = goal; s.settings.level = lvl; });
-        confetti(120); go('#/home');
+        go('#/home');
       } }, 'בואי נתחיל'))));
   return () => clearInterval(loop);
 }
@@ -129,11 +129,6 @@ function welcome() {
 function lastFlow() {
   const e = [...S().log].reverse().find(x => x.kind === 'flow' && x.ref && x.ref !== 'gen' && !x.ref.startsWith('p-'));
   return e ? flowAll().find(f => f.id === e.ref) || null : null;
-}
-function rankPill() {
-  const r = rankInfo();
-  return h('a', { class: 'rank-pill', href: '#/progress' }, h('span', { class: 'rp-ic' }, r.rank.ic), h('span', {}, `שלב ${r.n} · ${r.rank.name}`),
-    h('i', { class: 'rp-bar' }, h('i', { style: { width: Math.round(r.frac * 100) + '%' } })));
 }
 function greet() { const hr = new Date().getHours(); return hr < 5 ? 'לילה טוב' : hr < 12 ? 'בוקר טוב' : hr < 17 ? 'צהריים טובים' : hr < 21 ? 'ערב טוב' : 'לילה טוב'; }
 function suggested() {
@@ -154,73 +149,64 @@ function surprise() {
 const FEELS = [['עייפה', () => new Date().getHours() < 12 ? 'wakeup' : 'gentle'], ['לחוצה', 'calm'], ['הגב תפוס', 'back'],
   ['צוואר וכתפיים', 'neckshoulders'], ['חסרת אנרגיה', 'energy'], ['לא נרדמת', 'night'], ['כואב הראש', 'headache'], ['רוצה להתחזק', 'strong']];
 function feelCard() {
-  return h('section', { class: 'card feel-card' }, h('b', {}, 'איך את מרגישה עכשיו?'),
+  return h('section', { class: 'feel-card' }, h('div', { class: 'label' }, 'איך את מרגישה עכשיו?'),
     h('div', { class: 'chips' }, FEELS.map(([l, f]) => h('a', { class: 'chip', href: '#/flow/' + (typeof f === 'function' ? f() : f) }, l))));
 }
 
-function home() {
-  const s = S(), w = week(), st = streak(), goal = s.settings.goalMin, frac = w.min / goal;
-  const sug = suggested();
-  const todayIdx = new Date().getDay();
-  const pod = POSES.filter(p => !(s.settings.prenatal && p.preg))[dayNum() % POSES.filter(p => !(s.settings.prenatal && p.preg)).length];
-  const podFig = figure(byId.mountain.pose, { cls: 'fig-sm' });
-  let flip = false; const podLoop = setInterval(() => { flip = !flip; podFig.morph(flip ? pod.pose : byId.mountain.pose, 1500); }, 3000);
-  setTimeout(() => podFig.morph(pod.pose, 1500), 400);
-  const intent = h('input', { class: 'input ghost-input', placeholder: 'למשל: להיות סבלנית עם עצמי', value: s.intention.date === dayKey() ? s.intention.text : '', maxlength: 60,
-    onchange: e => update(x => { x.intention = { date: dayKey(), text: e.target.value.trim() }; }) });
+/** This week at a glance: minutes, practices, streak and a strip of dates. */
+function weekCard() {
+  const s = S(), w = week(), st = streak(), keys = new Set(w.days.map(d => d.key));
+  const n = s.log.filter(e => keys.has(dayKey(e.ts))).length, today = dayKey();
+  const stat = (v, l) => h('div', {}, h('b', {}, v), h('small', {}, l));
+  return h('a', { class: 'card week-card', href: '#/progress', 'aria-label': 'ההתקדמות שלי' },
+    h('div', { class: 'wk-stats' }, stat(w.min, 'דקות השבוע'), stat(n, 'תרגולים'), stat(st, 'ימים ברצף')),
+    h('div', { class: 'weekdots' }, w.days.map((d, i) => h('div', { class: 'wd' + (d.min ? ' on' : '') + (d.key === today ? ' today' : '') + (i === 6 && s.settings.shabbat ? ' rest' : '') },
+      h('span', {}, DAYS[i]), h('i', {}, d.d.getDate())))));
+}
+/** The one thing to do today: the next day of her programme, or a suggested routine. */
+function todayCard() {
+  const p = activeProgram();
+  let top, name, sub, pose, href, start;
+  if (p) {
+    const i = nextDayIdx(p), d = dayInfo(p.days[i]), f = p.days[i].startsWith('f:') && byFlow(p.days[i].slice(2));
+    const doneToday = Object.values(progState(p.id).done || {}).some(ts => dayKey(ts) === dayKey());
+    top = `${p.name} · יום ${i + 1} מתוך ${p.days.length}`; name = d.name; sub = doneToday ? `להיום סיימת. הבא בתור: ${d.len}` : d.len;
+    pose = f ? signature(f) : byId.easy; href = '#/program/' + p.id; start = () => startDay(p.id, i, true);
+  } else {
+    const f = suggested();
+    top = 'מומלץ להיום'; name = f.name; sub = `${mins(totalSec(f.steps))} · ${expand(f.steps).length} תנוחות`;
+    pose = signature(f); href = '#/flow/' + f.id; start = () => { sessionStorage.setItem('scale', 1); go('#/play/' + f.id); };
+  }
+  return h('section', { class: 'today-card' },
+    h('a', { class: 'today-main', href }, h('div', { class: 'today-fig' }, pic(pose)), h('div', { class: 'today-txt' }, h('small', {}, top), h('h2', {}, name), h('p', {}, sub))),
+    h('button', { class: 'btn today-go', onclick: () => { unlock(); start(); } }, icon('play'), 'להתחיל'));
+}
 
-  const row = (href, ic, title, sub, onclick) => h('a', { class: 'row-link', href, onclick }, h('span', { class: 'rl-ic' }, icon(ic)),
-    h('span', { class: 'grow' }, h('b', {}, title), h('small', {}, sub)), icon('back', 'flip rl-go'));
-  const sig = signature(sug), sugN = expand(sug.steps).length;
+let allPlans = false;
+function home() {
+  const s = S(), act = activeProgram();
+  const finished = p => progDoneCount(p.id) >= p.days.length;
+  const order = p => finished(p) ? 2 : progState(p.id) ? 0 : 1;
+  const plans = PROGRAMS.filter(p => p !== act).sort((a, b) => order(a) - order(b));
+  const list = h('div', { class: 'list plans' });
+  const paint = () => list.replaceChildren(...(allPlans ? plans : plans.slice(0, 3)).map(programCard),
+    ...(allPlans || plans.length <= 3 ? [] : [h('button', { class: 'btn ghost wide', onclick: () => { allPlans = true; paint(); } }, `עוד ${plans.length - 3} תוכניות`)]));
+  paint();
   shell('home',
     h('header', { class: 'hello' },
-      h('div', {}, h('div', { class: 'muted small' }, new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })),
-        h('h1', {}, `${greet()}${s.profile.name ? ', ' + s.profile.name : ''}`)),
+      h('h1', {}, `${greet()}${s.profile.name ? ', ' + s.profile.name : ''}`),
       h('a', { class: 'iconbtn', href: '#/settings', 'aria-label': 'הגדרות' }, icon('gear'))),
-    h('p', { class: 'phrase' }, PHRASES[dayNum() % PHRASES.length]),
-
-    h('a', { class: 'today-card', href: '#/flow/' + sug.id },
-      h('div', { class: 'today-txt' }, h('small', {}, 'מומלץ להיום'), h('h2', {}, sug.name), h('p', {}, sug.sub),
-        h('div', { class: 'today-meta' }, h('span', {}, mins(totalSec(sug.steps))), h('span', {}, `${sugN} תנוחות`), h('span', {}, LEVELS[sug.level] || ''))),
-      h('div', { class: 'today-fig' }, figure(sig.pose, { cls: 'fig-today' }).el),
-      h('span', { class: 'today-play', 'aria-hidden': 'true' }, icon('play'))),
-
-    activeProgram() ? programNext(activeProgram()) : null,
-    feelCard(),
-
-    h('section', { class: 'card week-card' },
-      h('div', { class: 'goal-ring' }, ring(frac, { size: 96, stroke: 9, cls: frac >= 1 ? 'done' : '' }),
-        h('div', { class: 'ring-txt' }, h('b', {}, w.min), h('small', {}, `מתוך ${goal}`))),
-      h('div', { class: 'goal-side' },
-        h('div', { class: 'row between gap' }, h('b', {}, 'השבוע'), rankPill()),
-        h('div', { class: 'weekdots' }, w.days.map((d, i) => h('div', { class: 'wd' + (d.min ? ' on' : '') + (i === todayIdx ? ' today' : '') + (i === 6 && s.settings.shabbat ? ' rest' : '') },
-          h('i', {}, d.min ? '✓' : ''), h('span', {}, DAYS[i])))),
-        h('div', { class: 'muted small' }, (st ? `${st} ${st === 1 ? 'יום' : 'ימים'} ברצף · ` : '') + (frac >= 1 ? 'היעד השבועי הושג' : `עוד ${Math.max(0, goal - w.min)} דק׳ ליעד`)))),
-
-    h('h2', { class: 'sec' }, 'עוד דרכים לתרגל'),
-    h('div', { class: 'rows card' },
-      lastFlow() ? row('#/flow/' + lastFlow().id, 'play', `שוב: ${lastFlow().name}`, 'התרגול האחרון שלך') : null,
-      row('#/make', 'spark', 'שיעור אישי', 'בחרי זמן ומיקוד, והשיעור מוכן'),
-      row('#/body', 'target', 'לפי אזור בגוף', 'צוואר, גב, ירכיים ועוד'),
-      row('#/breathe/coherent', 'breath', 'לנשום שלוש דקות', 'נשימה מאוזנת להרגעה'),
-      row('#/meditate', 'moon', 'מדיטציה', 'טיימר שקט או מדיטציה מודרכת'),
-      row('#/flows', 'spark', 'תרגול הפתעה', 'שיעור שלא עשית השבוע', e => { e.preventDefault(); go('#/flow/' + surprise().id); }),
-      row('#/flow/quick', 'clock', 'חמש דקות לעצמי', 'הפסקה קצרה באמצע היום')),
-
-    h('section', { class: 'card intention' }, h('div', { class: 'label' }, 'הכוונה שלי להיום'), intent),
-
-    h('h2', { class: 'sec' }, 'תנוחת היום'),
-    h('a', { class: 'card pod', href: '#/pose/' + pod.id }, podFig.el,
-      h('div', {}, h('b', { class: 'pod-name' }, pod.he), h('div', { class: 'muted small' }, pod.sa), h('p', {}, pod.benefits[0]), h('span', { class: 'link' }, 'ללמוד את התנוחה ←'))),
-  );
-  return () => clearInterval(podLoop);
+    weekCard(),
+    todayCard(),
+    h('h2', { class: 'sec' }, act ? 'עוד תוכניות' : 'תוכניות'),
+    list);
 }
 
 // ---------------------------------------------------------------- flows
 const PLAIN = new Set(['mountain', 'easy', 'corpse', 'table', 'child', 'cat', 'cow', 'upsalute', 'fold', 'halflift', 'kneeschest', 'neck', 'vajra', 'staff', 'sidelying']);
 /** The pose that best represents a routine: its first non-basic pose. */
 const signature = f => byId[(f.steps.find(s => !PLAIN.has(s[0])) || f.steps[0])[0]];
-const thumb = (f, cls = '') => h('div', { class: `flow-ic tone-${f.tone || 'leaf'} ${cls}` }, figure(signature(f).pose, { cls: 'fig-thumb' }).el);
+const thumb = (f, cls = '') => h('div', { class: `flow-ic tone-${f.tone || 'leaf'} ${cls}` }, pic(signature(f), { cls: 'fig-thumb' }));
 function flowCard(f, big) {
   const sec = totalSec(f.steps), n = expand(f.steps).length;
   return h('a', { class: `card flow tone-${f.tone || 'leaf'}${big ? ' big' : ''}`, href: '#/flow/' + f.id },
@@ -231,28 +217,40 @@ function flowCard(f, big) {
 }
 let flowTag = ''; const flowLv = { level: 0 };
 function flows() {
-  const custom = S().custom;
+  const custom = flowAll().filter(f => f.custom), last = lastFlow();
   const list = h('div', { class: 'list' });
-  const paint = () => list.replaceChildren(...FLOWS.filter(f => !flowLv.level || f.level === flowLv.level).filter(f => !flowTag || f.tag === flowTag || (flowTag === 'short' && totalSec(f.steps) <= 660)).map(f => flowCard(f)));
+  const paint = () => {
+    const fl = FLOWS.filter(f => (!flowLv.level || f.level === flowLv.level) && (!flowTag || f.tag === flowTag || (flowTag === 'short' && totalSec(f.steps) <= 660)));
+    list.replaceChildren(...(fl.length ? fl.map(f => flowCard(f)) : [h('p', { class: 'muted empty' }, 'אין שיעורים כאלה ברמה הזאת. אפשר לבחור רמה אחרת.')]));
+  };
   const chips = h('div', { class: 'chips scroll' }, [['', 'הכל'], ...Object.entries(FLOW_TAGS)].map(([k, v]) => h('button', { class: 'chip' + (flowTag === k ? ' on' : ''), 'data-k': k, onclick: () => {
     flowTag = k; chips.querySelectorAll('[data-k]').forEach(c => c.classList.toggle('on', c.dataset.k === k)); paint();
   } }, v)));
+  const levels = levelChips(flowLv, paint); levels.hidden = !flowLv.level;
+  const filterBtn = h('button', { class: 'iconbtn', 'aria-label': 'סינון לפי רמה', 'aria-expanded': String(!levels.hidden), onclick: () => {
+    levels.hidden = !levels.hidden; filterBtn.setAttribute('aria-expanded', String(!levels.hidden));
+    if (levels.hidden && flowLv.level) levels.firstChild.click();   // closing the filter clears it
+  } }, icon('flows'));
   paint();
   const favs = (S().favFlows || []).map(byFlow).filter(Boolean);
-  shell('flows', header('תרגול', null, h('span', { class: 'count' }, FLOWS.length)),
+  const quick = (href, id, label) => h('a', { class: 'quick', href }, pic(byId[id]), h('b', {}, label));
+  shell('flows', header('תרגול'),
+    h('div', { class: 'quicks' }, quick('#/breathe', 'easy', 'נשימה ומדיטציה'), quick('#/poses', 'tree', 'תנוחות ולימוד'),
+      quick('#/body', 'cat', 'לפי אזור בגוף'), quick('#/make', 'w2', 'שיעור אישי')),
+    more('עזרי לי לבחור', feelCard(),
+      h('div', { class: 'rows card' },
+        last ? rowLink('#/flow/' + last.id, 'play', `שוב: ${last.name}`, 'התרגול האחרון שלך') : null,
+        rowLink('#/flows', 'spark', 'תרגול הפתעה', 'שיעור שלא עשית השבוע', e => { e.preventDefault(); go('#/flow/' + surprise().id); }))),
     favs.length ? h('h2', { class: 'sec' }, 'המועדפים שלי') : null,
     favs.length ? h('div', { class: 'fav-flows' }, favs.map(f => h('a', { class: 'card fav-flow', href: '#/flow/' + f.id }, thumb(f), h('b', {}, f.name), h('small', {}, mins(totalSec(f.steps)))))) : null,
-    h('h2', { class: 'sec' }, 'תוכניות'),
-    h('div', { class: 'prog-row' }, PROGRAMS.map(programCard)),
-    h('a', { class: 'card make-cta', href: '#/make' }, h('span', { class: 'make-dice' }, icon('spark')),
-      h('div', { class: 'grow' }, h('b', {}, 'שיעור שנבנה בשבילך'), h('small', {}, '10 דקות עד שעה, לפי מה שהגוף צריך היום')), icon('back', 'flip')),
-    h('h2', { class: 'sec' }, 'שיעורים'),
-    chips, levelChips(flowLv, paint), list,
+    h('div', { class: 'row between' }, h('h2', { class: 'sec' }, 'שיעורים'), filterBtn),
+    chips, levels, list,
     h('h2', { class: 'sec' }, 'הרצפים שלי'),
-    custom.length ? h('div', { class: 'list' }, flowAll().filter(f => f.custom).map(f => flowCard(f))) : h('p', { class: 'muted empty' }, 'עוד לא בנית רצף משלך. בחרי תנוחות וקבעי לכל אחת זמן.'),
+    custom.length ? h('div', { class: 'list' }, custom.map(f => flowCard(f))) : null,
     h('a', { class: 'btn soft wide', href: '#/builder' }, icon('plus'), 'בניית רצף חדש'));
 }
 
+let flowOpts = false;
 const SCALES = [[.7, 'קצר'], [1, 'רגיל'], [1.4, 'ארוך']];
 function flowDetail(id) {
   const f = findFlow(id); if (!f) return go('#/flows');
@@ -263,22 +261,25 @@ function flowDetail(id) {
   const favBtn = f.custom || f.gen ? null : h('button', { class: 'iconbtn' + (isFav() ? ' faved' : ''), 'aria-label': 'מועדף', onclick: () => {
     update(x => { x.favFlows = isFav() ? x.favFlows.filter(i => i !== f.id) : [...(x.favFlows || []), f.id]; }); favBtn.classList.toggle('faved', isFav()); toast(isFav() ? 'נשמר במועדפים' : 'הוסר מהמועדפים');
   } }, icon('heart'));
+  const cur = localStorage.getItem('yoga-playamb') || 'none', sounds = h('div', { class: 'chips' });
+  sounds.append(...Object.entries(AMBIENT).map(([k, l]) => h('button', { class: 'chip' + (k === cur ? ' on' : ''), onclick: e => {
+    localStorage.setItem('yoga-playamb', k); sounds.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); e.currentTarget.classList.add('on');
+  } }, l)));
+  const options = more('אורך וצליל רקע',
+    h('div', { class: 'label' }, 'אורך התרגול'),
+    h('div', { class: 'chips' }, SCALES.map(([v, l]) => h('button', { class: 'chip' + (v === scale ? ' on' : ''), onclick: () => { sessionStorage.setItem('scale', v); flowOpts = true; render(); } }, l))),
+    h('div', { class: 'label' }, 'צליל רקע'), sounds);
+  options.open = flowOpts; flowOpts = false;   // stays open while she changes the length
   shell('flows', header(f.name, '#/flows', f.custom ? h('a', { class: 'iconbtn', href: '#/builder/' + f.id, 'aria-label': 'עריכה' }, icon('edit')) : favBtn),
     h('section', { class: `card flow-hero tone-${f.tone || 'leaf'}` }, thumb(f, 'xl'), h('p', {}, f.sub),
       h('div', { class: 'meta' }, h('span', {}, icon('clock'), mins(totalSec(f.steps) * scale)), h('span', {}, `${steps.length} תנוחות`))),
     warn && h('div', { class: 'banner warn' }, 'במצב היריון: התנוחות המסומנות דורשות התאמה או החלפה. הקשיבי לגוף והתייעצי עם הרופאה או המדריכה.'),
-    h('div', { class: 'label' }, 'אורך התרגול'),
-    h('div', { class: 'chips' }, SCALES.map(([v, l]) => h('button', { class: 'chip' + (v === scale ? ' on' : ''), onclick: () => { sessionStorage.setItem('scale', v); render(); } }, l))),
-    h('div', { class: 'label' }, 'צליל רקע'),
-    (() => { const cur = localStorage.getItem('yoga-playamb') || 'none', row = h('div', { class: 'chips scroll' });
-      row.append(...Object.entries(AMBIENT).map(([k, l]) => h('button', { class: 'chip' + (k === cur ? ' on' : ''), onclick: e => {
-        localStorage.setItem('yoga-playamb', k); row.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); e.currentTarget.classList.add('on');
-      } }, l))); return row; })(),
     h('button', { class: 'btn primary wide big-cta', onclick: () => { unlock(); go(`#/play/${f.id}`); } }, icon('play'), 'להתחיל'),
+    options,
     h('div', { class: 'steps' }, steps.map((s, i) => {
       const p = byId[s.id];
       return h('a', { class: 'step' + (S().settings.prenatal && p.preg ? ' preg' : ''), href: '#/pose/' + p.id },
-        h('span', { class: 'n' }, i + 1), figure(p.pose, { mirror: s.side === 'l', cls: 'fig-xs' }).el,
+        h('span', { class: 'n' }, i + 1), pic(p, { mirror: s.side === 'l', cls: 'fig-xs' }),
         h('div', { class: 'grow' }, h('b', {}, p.he), h('small', { class: 'muted' }, s.side ? (s.side === 'r' ? 'ימין' : 'שמאל') : p.sa)),
         h('span', { class: 'sec-t' }, fmt(Math.max(5, Math.round(s.sec * scale)))));
     })));
@@ -297,27 +298,23 @@ function dayInfo(item) {
   if (k === 'b') { const b = BREATHS.find(x => x.id === v); return { icon: b.icon, name: b.name, len: mins(b.pattern.reduce((a, p) => a + p[1], 0) * b.rounds), href: '#/breathe/' + v }; }
   return { icon: '🕯️', name: `מדיטציה ${v} דק׳`, len: `${v} דק׳`, href: '#/meditate', med: +v };
 }
-function startDay(pid, i) {
+/** Opens a programme day. With now = true it starts playing without the preview page. */
+function startDay(pid, i, now) {
   const p = PROGRAMS.find(x => x.id === pid), d = dayInfo(p.days[i]);
   sessionStorage.setItem('progDay', `${pid}:${i}`);
   if (d.med) { const m = JSON.parse(localStorage.getItem('yoga-med') || '{"minutes":5,"interval":0,"sound":"ocean"}'); m.minutes = d.med; m.guided = ''; localStorage.setItem('yoga-med', JSON.stringify(m)); }
-  go(d.href);
+  if (!now) return go(d.href);
+  const [k, v] = p.days[i].split(':');
+  if (k === 'f') sessionStorage.setItem('scale', 1); else sessionStorage.removeItem('rounds');
+  go(k === 'f' ? '#/play/' + v : k === 'b' ? '#/breathplay/' + v : '#/medplay');
 }
 const nextDayIdx = p => { const done = progState(p.id)?.done || {}; const i = p.days.findIndex((_, k) => !done[k]); return i < 0 ? p.days.length : i; };
-function programNext(p) {
-  const i = nextDayIdx(p), d = dayInfo(p.days[i]), doneToday = Object.values(progState(p.id).done || {}).some(ts => dayKey(ts) === dayKey());
-  return h('section', { class: `card prog-next tone-${p.tone}` },
-    h('div', { class: 'row between' }, h('b', {}, p.name), h('a', { class: 'link', href: '#/program/' + p.id }, 'לתוכנית ←')),
-    h('div', { class: 'prog-bar' }, h('i', { style: { width: (progDoneCount(p.id) / p.days.length * 100) + '%' } })),
-    h('div', { class: 'row gap' }, h('div', { class: 'grow' }, h('small', { class: 'muted' }, doneToday ? 'היום כבר תרגלת. הבא בתור:' : `יום ${i + 1} מתוך ${p.days.length}`),
-      h('div', {}, h('b', {}, d.icon + ' ' + d.name), h('span', { class: 'muted small' }, ' · ' + d.len))),
-      h('button', { class: 'btn primary', onclick: () => startDay(p.id, i) }, icon('play'), 'יום ' + (i + 1))));
-}
 function programCard(p) {
-  const n = progDoneCount(p.id), st = progState(p.id);
-  return h('a', { class: `prog-card tone-${p.tone}`, href: '#/program/' + p.id },
-    h('span', { class: 'prog-num' }, p.days.length, h('small', {}, 'ימים')), h('b', {}, p.name),
-    st ? h('div', { class: 'prog-bar sm' }, h('i', { style: { width: (n / p.days.length * 100) + '%' } })) : h('span', { class: 'prog-new' }, 'להתחיל'));
+  const n = progDoneCount(p.id), left = p.days.length - n, st = progState(p.id);
+  const f = byFlow((p.days.find(d => d.startsWith('f:') && d !== 'f:intro') || 'f:intro').slice(2));
+  return h('a', { class: 'card plan', href: '#/program/' + p.id }, h('div', { class: `flow-ic tone-${p.tone}` }, pic(signature(f), { cls: 'fig-thumb' })),
+    h('div', { class: 'grow' }, h('b', {}, p.name), h('small', {}, !st ? p.sub : left > 1 ? `נשארו ${left} ימים` : left ? 'נשאר יום אחד' : 'הושלמה'),
+      st ? h('div', { class: 'prog-bar sm' }, h('i', { style: { width: (n / p.days.length * 100) + '%' } })) : null));
 }
 function programDetail(id) {
   const p = PROGRAMS.find(x => x.id === id); if (!p) return go('#/flows');
@@ -325,7 +322,7 @@ function programDetail(id) {
   shell('flows', header(p.name, '#/flows'),
     h('section', { class: `card flow-hero tone-${p.tone}` }, h('div', { class: 'prog-num xl' }, p.days.length, h('small', {}, 'ימים')), h('p', {}, p.sub),
       h('div', { class: 'meta' }, h('span', {}, `${p.days.length} ימים`), h('span', {}, `${n} הושלמו`))),
-    fin ? h('div', { class: 'banner gold' }, '🎓 סיימת את התוכנית! אפשר להתחיל אותה שוב או לבחור תוכנית חדשה') : null,
+    fin ? h('div', { class: 'banner gold' }, 'סיימת את התוכנית! אפשר להתחיל אותה שוב או לבחור תוכנית חדשה') : null,
     !fin && h('button', { class: 'btn primary wide big-cta', onclick: () => {
       if (!st) update(s => s.programs[id] = { start: Date.now(), done: {} });
       startDay(id, next);
@@ -355,7 +352,7 @@ function makePage() {
     const ex = expand(steps);
     sum.textContent = `${ex.length} תנוחות · ${mins(totalSec(steps))}`;
     prev.replaceChildren(...ex.map((s, i) => { const p = byId[s.id];
-      return h('a', { class: 'step', href: '#/pose/' + p.id }, h('span', { class: 'n' }, i + 1), figure(p.pose, { mirror: s.side === 'l', cls: 'fig-xs' }).el,
+      return h('a', { class: 'step', href: '#/pose/' + p.id }, h('span', { class: 'n' }, i + 1), pic(p, { mirror: s.side === 'l', cls: 'fig-xs' }),
         h('div', { class: 'grow' }, h('b', {}, p.he), h('small', { class: 'muted' }, s.side ? (s.side === 'r' ? 'ימין' : 'שמאל') : p.sa)), h('span', { class: 'sec-t' }, fmt(s.sec))); }));
   };
   const row = (k, opts) => { const r = h('div', { class: 'chips' }); r.append(...opts.map(([v, l]) => h('button', { class: 'chip' + (genOpts[k] === v ? ' on' : ''), onclick: e => {
@@ -371,7 +368,7 @@ function makePage() {
       h('button', { class: 'btn soft grow', onclick: () => { genOpts.seed = Date.now(); steps = build(); paint(); toast('שיעור חדש'); } }, 'ערבוב'),
       h('button', { class: 'btn soft grow', onclick: () => {
         const f = { id: 'c' + Date.now().toString(36), name: flow().name, steps: structuredClone(steps) };
-        update(s => s.custom.push(f)); checkBadges(FLOWS.map(x => x.id)); toast('נשמר ברצפים שלי ✓');
+        update(s => s.custom.push(f)); checkBadges(FLOWS.map(x => x.id)); toast('נשמר ברצפים שלי');
       } }, icon('plus'), 'שמירה')),
     h('button', { class: 'btn primary wide big-cta', onclick: () => { unlock(); sessionStorage.setItem('genflow', JSON.stringify(flow())); sessionStorage.setItem('scale', 1); go('#/play/gen'); } }, icon('play'), 'להתחיל'),
     sum, prev);
@@ -396,7 +393,7 @@ function bodyPage() {
     const list = POSES.filter(p => okPose(p) && hits(p.id, sel)).sort((a, b) => hits(b.id, sel) - hits(a.id, sel) || a.level - b.level);
     sum.textContent = sel.length ? `${list.length} תנוחות לאזורים האלה` : 'תנוחות';
     grid.replaceChildren(...(sel.length ? list.slice(0, 24).map(p => h('a', { class: 'pose-card', href: '#/pose/' + p.id },
-      figure(p.pose, { cls: 'fig-card' }).el, h('b', {}, p.he), h('small', { class: 'area-hit' }, areasOf(p.id).filter(a => sel.includes(a)).map(a => AREAS[a].he).join(' · '))))
+      pic(p, { cls: 'fig-card' }), h('b', {}, p.he), h('small', { class: 'area-hit' }, areasOf(p.id).filter(a => sel.includes(a)).map(a => AREAS[a].he).join(' · '))))
       : [h('p', { class: 'muted empty' }, 'בחרי אזור במפה או ברשימה, והתנוחות המתאימות יופיעו כאן')]));
     cta.disabled = !sel.length;
     cta.replaceChildren(icon('play'), sel.length ? `שיעור של ${bodyMin} דק׳ לאזורים האלה` : 'בחרי אזור כדי להתחיל');
@@ -432,7 +429,7 @@ function builder(id) {
       const p = byId[st[0]];
       const secEl = h('span', { class: 'sec-t' }, fmt(st[1]));
       const adj = d => { st[1] = Math.max(5, Math.min(600, st[1] + d)); secEl.textContent = fmt(st[1]); sumEl.textContent = `${expand(draft.steps).length} תנוחות · ${mins(totalSec(draft.steps))}`; };
-      return h('div', { class: 'step' }, figure(p.pose, { cls: 'fig-xs' }).el,
+      return h('div', { class: 'step' }, pic(p, { cls: 'fig-xs' }),
         h('div', { class: 'grow' }, h('b', {}, p.he), p.sided ? h('small', { class: 'muted' }, 'שני הצדדים') : null),
         h('div', { class: 'stepper' }, h('button', { onclick: () => adj(-5) }, '−'), secEl, h('button', { onclick: () => adj(5) }, '+')),
         h('div', { class: 'col' },
@@ -444,7 +441,7 @@ function builder(id) {
   const pick = () => {
     let close;
     const grid = h('div', { class: 'pick-grid' }, POSES.map(p => h('button', { class: 'pick', onclick: () => { draft.steps.push([p.id, p.hold]); paint(); toast(`נוספה: ${p.he}`); } },
-      figure(p.pose, { cls: 'fig-xs' }).el, h('span', {}, p.he))));
+      pic(p, { cls: 'fig-xs' }), h('span', {}, p.he))));
     close = sheet(h('div', {}, h('div', { class: 'row between' }, h('h3', {}, 'הוספת תנוחה'), h('button', { class: 'btn soft', onclick: () => close() }, 'סיום')), grid));
   };
   shell('flows', header(existing ? 'עריכת רצף' : 'רצף חדש', existing ? '#/flow/' + id : '#/flows'),
@@ -454,7 +451,7 @@ function builder(id) {
       if (!draft.steps.length) return toast('הוסיפי לפחות תנוחה אחת');
       draft.name = draft.name.trim() || 'הרצף שלי';
       update(s => { const i = s.custom.findIndex(c => c.id === draft.id); if (i >= 0) s.custom[i] = draft; else s.custom.push(draft); });
-      checkBadges(FLOWS.map(f => f.id)); toast('נשמר ✓'); go('#/flow/' + draft.id);
+      checkBadges(FLOWS.map(f => f.id)); toast('נשמר'); go('#/flow/' + draft.id);
     } }, 'שמירה'),
     existing && h('button', { class: 'btn ghost wide danger', onclick: async () => {
       if (await ask('למחוק את הרצף?', draft.name, 'מחיקה')) { update(s => s.custom = s.custom.filter(c => c.id !== id)); go('#/flows'); }
@@ -473,14 +470,14 @@ function poses() {
       (!q || [p.he, p.sa, p.en].some(x => x.toLowerCase().includes(q))));
     grid.replaceChildren(...(list.length ? list.map(p => h('a', { class: 'pose-card' + (S().settings.prenatal && p.preg ? ' preg' : ''), href: '#/pose/' + p.id },
       favs.includes(p.id) ? h('span', { class: 'fav-dot' }, icon('heart')) : null,
-      h('span', { class: 'lv-dot lv' + p.level, title: LEVELS[p.level] }), figure(p.pose, { cls: 'fig-card' }).el, h('b', {}, p.he), h('small', {}, p.sa))) : [h('p', { class: 'muted empty' }, poseFilter.favs ? 'עוד אין מועדפות. סמני ❤ בדף של תנוחה.' : 'לא נמצאו תנוחות')]));
+      h('span', { class: 'lv-dot lv' + p.level, title: LEVELS[p.level] }), pic(p, { cls: 'fig-card' }), h('b', {}, p.he), h('small', {}, p.sa))) : [h('p', { class: 'muted empty' }, poseFilter.favs ? 'עוד אין מועדפות. סמני לב בדף של תנוחה.' : 'לא נמצאו תנוחות')]));
   };
   const chips = h('div', { class: 'chips scroll' },
-    h('button', { class: 'chip' + (poseFilter.favs ? ' on' : ''), onclick: e => { poseFilter.favs = !poseFilter.favs; e.currentTarget.classList.toggle('on'); paint(); } }, '❤ מועדפות'),
+    h('button', { class: 'chip' + (poseFilter.favs ? ' on' : ''), onclick: e => { poseFilter.favs = !poseFilter.favs; e.currentTarget.classList.toggle('on'); paint(); } }, 'מועדפות'),
     [['', 'הכל'], ...Object.entries(CATS)].map(([k, v]) => h('button', { class: 'chip' + (poseFilter.cat === k ? ' on' : ''), 'data-k': k, onclick: e => {
       poseFilter.cat = k; chips.querySelectorAll('[data-k]').forEach(c => c.classList.toggle('on', c.dataset.k === k)); paint();
     } }, v)));
-  shell('poses', header('ספרייה'), libSeg('poses'),
+  shell('poses', header('תנוחות ולימוד', '#/flows'), libSeg('poses'),
     h('label', { class: 'search' }, icon('search'), h('input', { placeholder: 'חיפוש בעברית, אנגלית או סנסקריט', value: poseFilter.q, oninput: e => { poseFilter.q = e.target.value; paint(); } })),
     chips, levelChips(poseFilter, paint), grid);
   paint();
@@ -495,12 +492,12 @@ function levelChips(obj, paint) {
 const FOCUS_HE = { back: 'גב', hips: 'ירכיים', legs: 'רגליים', core: 'ליבה', shoulders: 'כתפיים', chest: 'חזה', balance: 'איזון', calm: 'רוגע', energy: 'אנרגיה', flex: 'גמישות' };
 function poseDetail(id) {
   const p = byId[id]; if (!p) return go('#/poses');
-  const fig = bigFig(byId.mountain.pose, { cls: 'fig-detail' });
-  let on = true; const loop = setInterval(() => { on = !on; fig.morph(on ? p.pose : (p.cat === 'rest' || p.cat === 'floor' || p.cat === 'seated' || p.cat === 'back' || p.cat === 'hips' ? byId.easy.pose : byId.mountain.pose), 1600); }, 3600);
-  setTimeout(() => fig.morph(p.pose, 1600), 300);
+  const fig = bigFig(p.pose, { cls: 'fig-detail' });
+  // mostly in the pose; every so often she steps out and back in, to show the way there
+  let tick = 0; const loop = setInterval(() => { const on = ++tick % 4 !== 3; if (on && tick % 4 !== 0) return; fig.morph(on ? p.pose : (p.cat === 'rest' || p.cat === 'floor' || p.cat === 'seated' || p.cat === 'back' || p.cat === 'hips' ? byId.easy.pose : byId.mountain.pose), 1600); }, 3600);
   const fav = () => S().favs.includes(id);
   const favBtn = h('button', { class: 'iconbtn' + (fav() ? ' faved' : ''), 'aria-label': 'מועדפת', onclick: () => {
-    update(s => s.favs = fav() ? s.favs.filter(x => x !== id) : [...s.favs, id]); favBtn.classList.toggle('faved', fav()); toast(fav() ? 'נוספה למועדפות ❤' : 'הוסרה מהמועדפות');
+    update(s => s.favs = fav() ? s.favs.filter(x => x !== id) : [...s.favs, id]); favBtn.classList.toggle('faved', fav()); toast(fav() ? 'נוספה למועדפות' : 'הוסרה מהמועדפות');
   } }, icon('heart'));
   const done = totals().poseSet.has(id);
   shell('poses', header(p.he, '#/poses', favBtn),
@@ -529,7 +526,7 @@ function poseDetail(id) {
 
 // ---------------------------------------------------------------- breathe & meditate
 function breathe() {
-  shell('breathe', header('נשימה ומדיטציה'),
+  shell('breathe', header('נשימה ומדיטציה', '#/flows'),
     h('a', { class: 'card med-card', href: '#/meditate' }, h('div', { class: 'm-mini' }, h('i'), h('i')),
       h('div', {}, h('b', {}, 'מדיטציה בטיימר'), h('small', {}, 'שקט, צליל רקע ופעמון עדין'))),
     h('h2', { class: 'sec' }, 'מדיטציות מודרכות'),
@@ -592,29 +589,32 @@ function progress() {
     const lv = v === 0 ? 0 : v < 10 ? 1 : v < 20 ? 2 : v < 40 ? 3 : 4;
     return h('i', { class: `hm l${lv}${fut ? ' fut' : ''}`, title: `${d.toLocaleDateString('he-IL')} · ${Math.round(v)} דק׳` });
   })));
+  const intent = h('input', { class: 'input ghost-input', placeholder: 'למשל: להיות סבלנית עם עצמי', value: s.intention.date === dayKey() ? s.intention.text : '', maxlength: 60,
+    onchange: e => update(x => { x.intention = { date: dayKey(), text: e.target.value.trim() }; }) });
   const hist = [...s.log].reverse().slice(0, 30);
   shell('progress', header('ההתקדמות שלי', null, h('a', { class: 'iconbtn', href: '#/settings', 'aria-label': 'הגדרות' }, icon('gear'))),
     h('div', { class: 'tiles' },
       tile('', st, 'ימים ברצף'), tile('', best, 'הרצף הארוך ביותר'), tile('', t.min, 'דקות בסך הכל'), tile('', t.sessions, 'תרגולים')),
-    rankCard(),
-    monthCard(),
-    moodCard(),
-    topPoses(),
-    holdsCard(),
     h('section', { class: 'card' },
       h('div', { class: 'row between' }, h('b', {}, 'השבוע'), h('span', { class: 'muted small' }, `${w.min} דק׳ · שבוע שעבר ${prev.min}`)),
       h('div', { class: 'bars' }, w.days.map((d, i) => h('div', { class: 'bar' + (i === new Date().getDay() ? ' today' : '') },
         h('div', { class: 'bar-v' }, d.min || ''), h('i', { style: { height: Math.max(4, d.min / maxDay * 100) + '%' } }), h('span', {}, DAYS[i]))))),
+    monthCard(),
+    more('עוד נתונים, שלבים ותגים',
+    rankCard(),
+    moodCard(),
+    topPoses(),
+    holdsCard(),
     h('section', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, 'מפת תרגול'), h('span', { class: 'muted small' }, '18 שבועות אחרונים')),
       h('div', { class: 'heatmap' }, h('div', { class: 'hm-days' }, DAYS.map(d => h('span', {}, d))), h('div', { class: 'hm-grid' }, cols)),
       h('div', { class: 'hm-legend muted small' }, 'פחות', [0, 1, 2, 3, 4].map(l => h('i', { class: 'hm l' + l })), 'יותר')),
     h('h2', { class: 'sec' }, `תגים · ${Object.keys(s.badges).length}/${BADGES.length}`),
     h('div', { class: 'badges' }, BADGES.map(b => h('div', { class: 'badge' + (s.badges[b.id] ? ' got' : ''), title: b.desc },
-      h('div', { class: 'b-ic' }, s.badges[b.id] ? b.icon : '🔒'), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc))))),
+      h('div', { class: 'b-ic' }, s.badges[b.id] ? icon('check') : null), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc)))))),
+    h('section', { class: 'card intention' }, h('div', { class: 'label' }, 'הכוונה שלי להיום'), intent),
     h('h2', { class: 'sec' }, 'יומן תרגול'),
     hist.length ? h('div', { class: 'history' }, hist.map(e => h('div', { class: 'hist' },
-      h('div', { class: 'h-ic' }, e.mood != null ? ['😣', '😕', '😌', '😊', '🤩'][e.mood] : { flow: '🧘‍♀️', breath: '🌬️', meditate: '🕯️' }[e.kind]),
-      h('div', { class: 'grow' }, h('b', {}, e.title), h('small', { class: 'muted' }, new Date(e.ts).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ` · ${Math.max(1, Math.round(e.minutes))} דק׳`),
+      h('div', { class: 'grow' }, h('b', {}, e.title), h('small', { class: 'muted' }, new Date(e.ts).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ` · ${Math.max(1, Math.round(e.minutes))} דק׳` + (e.mood != null ? ` · ${MOODS[e.mood]}` : '')),
         e.note ? h('p', { class: 'h-note' }, e.note) : null),
       h('button', { class: 'mini', 'aria-label': 'מחיקה', onclick: async () => { if (await ask('למחוק את הרישום?', e.title, 'מחיקה')) { update(x => x.log = x.log.filter(y => y.id !== e.id)); render(); } } }, icon('trash')))))
       : h('div', { class: 'card empty center' }, h('p', {}, 'כאן יופיעו התרגולים שלך.'), h('a', { class: 'btn primary', href: '#/flows' }, 'לתרגול הראשון')));
@@ -670,7 +670,7 @@ function topPoses() {
   if (top.length < 3) return null;
   return h('section', { class: 'card top-poses' }, h('b', {}, 'התנוחות שלך'), h('p', { class: 'muted small' }, 'אלה שתרגלת הכי הרבה'),
     h('div', { class: 'tp-row' }, top.map(([id, n]) => h('a', { class: 'tp', href: '#/pose/' + id },
-      figure(byId[id].pose, { cls: 'fig-thumb' }).el, h('b', {}, byId[id].he), h('small', { class: 'muted' }, `${n} פעמים`)))));
+      pic(byId[id], { cls: 'fig-thumb' }), h('b', {}, byId[id].he), h('small', { class: 'muted' }, `${n} פעמים`)))));
 }
 function moodCard() {
   const pts = S().log.filter(e => e.mood != null).slice(-14);
@@ -680,16 +680,15 @@ function moodCard() {
   const avg = pts.reduce((a, e) => a + e.mood, 0) / pts.length;
   const svg = h('div', { html: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="mood-area" d="${d} L${x(pts.length - 1)} ${H} L${x(0)} ${H} Z"/><path class="mood-line" d="${d}"/>${pts.map((e, i) => `<circle class="mood-dot" cx="${x(i)}" cy="${y(e.mood)}" r="3.5"/>`).join('')}</svg>` });
   return h('section', { class: 'card mood-card' }, h('div', { class: 'row between' }, h('b', {}, 'איך הרגשת אחרי התרגול'), h('span', { class: 'muted small' }, `${pts.length} תרגולים אחרונים`)),
-    svg.firstChild, h('div', { class: 'mood-scale' }, h('span', {}, 'מהישן לחדש ←'), h('span', {}, `בממוצע ${['😣', '😕', '😌', '😊', '🤩'][Math.round(avg)]}`)));
+    svg.firstChild, h('div', { class: 'mood-scale' }, h('span', {}, 'מהישן לחדש ←'), h('span', {}, `בממוצע ${MOODS[Math.round(avg)]}`)));
 }
 function rankCard() {
   const r = rankInfo();
   return h('section', { class: 'card rank-card' },
-    h('div', { class: 'row gap' }, h('div', { class: 'rank-ic' }, r.rank.ic),
-      h('div', { class: 'grow' }, h('small', { class: 'muted' }, `שלב ${r.n} מתוך ${RANKS.length}`), h('h3', {}, r.rank.name), h('div', { class: 'muted small' }, r.rank.line))),
+    h('div', { class: 'row gap' }, h('div', { class: 'grow' }, h('small', { class: 'muted' }, `שלב ${r.n} מתוך ${RANKS.length}`), h('h3', {}, r.rank.name), h('div', { class: 'muted small' }, r.rank.line))),
     h('div', { class: 'prog-bar rank-bar' }, h('i', { style: { width: Math.round(r.frac * 100) + '%' } })),
-    h('div', { class: 'row between small' }, h('span', {}, `${r.pts} נקודות`), h('span', { class: 'muted' }, r.next ? `עוד ${r.toNext} נקודות לשלב ${r.next.name}` : 'הגעת לפסגה ✨')),
-    h('div', { class: 'rank-path' }, RANKS.map((x, i) => h('span', { class: 'rk' + (i < r.n ? ' got' : '') + (i === r.n - 1 ? ' now' : ''), title: x.name }, i < r.n ? x.ic : '·'))),
+    h('div', { class: 'row between small' }, h('span', {}, `${r.pts} נקודות`), h('span', { class: 'muted' }, r.next ? `עוד ${r.toNext} נקודות לשלב ${r.next.name}` : 'הגעת לפסגה')),
+    h('div', { class: 'rank-path' }, RANKS.map((x, i) => h('span', { class: 'rk' + (i < r.n ? ' got' : '') + (i === r.n - 1 ? ' now' : ''), title: x.name }, i + 1))),
     h('small', { class: 'muted' }, 'נקודות: דקת תרגול 4 · תרגול 15 · תג 40 · פרק לימוד 20'));
 }
 const tile = (ic, v, l) => h('div', { class: 'tile' }, h('span', { class: 'tile-ic' }, ic), h('b', { class: 'countup', 'data-v': v }, '0'), h('small', {}, l));
@@ -702,14 +701,19 @@ function countUp() {
 }
 
 // ---------------------------------------------------------------- learn
+function podCard() {
+  const pool = POSES.filter(p => !(S().settings.prenatal && p.preg)), pod = pool[dayNum() % pool.length];
+  return h('a', { class: 'card pod', href: '#/pose/' + pod.id }, pic(pod, { cls: 'fig-sm' }),
+    h('div', {}, h('small', { class: 'muted' }, 'תנוחת היום'), h('b', { class: 'pod-name' }, pod.he), h('p', {}, pod.benefits[0])));
+}
 function learn() {
   const done = S().learned || {}, n = Object.keys(done).length;
-  shell('learn', header('ספרייה'), libSeg('learn'),
-    h('a', { class: 'card quiz-cta', href: '#/quiz' }, h('span', { class: 'quiz-ic' }, figure(byId.tree.pose, { cls: 'fig-thumb' }).el),
+  shell('learn', header('תנוחות ולימוד', '#/flows'), libSeg('learn'), podCard(),
+    h('a', { class: 'card quiz-cta', href: '#/quiz' }, h('span', { class: 'quiz-ic' }, pic(byId.tree, { cls: 'fig-thumb' })),
       h('div', { class: 'grow' }, h('b', {}, 'משחק: איזו תנוחה זאת?'), h('small', {}, S().quizBest ? `השיא שלך: ${S().quizBest}/10` : '10 סבבים, 4 אפשרויות. כמה תזהי?')), icon('back', 'flip')),
     h('h2', { class: 'sec' }, 'פרקים קצרים'),
     h('div', { class: 'list' }, LESSONS.map((l, i) => h('a', { class: 'card lesson-card' + (done[l.id] ? ' done' : ''), href: '#/lesson/' + l.id },
-      h('div', { class: 'lesson-ic' }, String(i + 1).padStart(2, '0'), done[l.id] ? h('i', {}, '✓') : null),
+      h('div', { class: 'lesson-ic' }, String(i + 1), done[l.id] ? h('i', {}, '✓') : null),
       h('div', { class: 'grow' }, h('small', { class: 'muted' }, `פרק ${i + 1} · ${l.minutes} דק׳ קריאה`), h('b', {}, l.title), h('small', {}, l.sub))))));
 }
 function lesson(id) {
@@ -719,7 +723,7 @@ function lesson(id) {
     if (k === 'p') return h('p', { class: 'lesson-p' }, v);
     if (k === 'li') return h('ul', { class: 'benefits' }, v.map(x => h('li', {}, x)));
     if (k === 'tip') return h('div', { class: 'banner soft' }, v);
-    if (k === 'pose') { const p = byId[v]; return p && h('a', { class: 'step', href: '#/pose/' + v }, figure(p.pose, { cls: 'fig-xs' }).el, h('div', { class: 'grow' }, h('b', {}, p.he), h('small', { class: 'muted' }, p.sa)), icon('back', 'flip')); }
+    if (k === 'pose') { const p = byId[v]; return p && h('a', { class: 'step', href: '#/pose/' + v }, pic(p, { cls: 'fig-xs' }), h('div', { class: 'grow' }, h('b', {}, p.he), h('small', { class: 'muted' }, p.sa)), icon('back', 'flip')); }
     if (k === 'flow') { const f = FLOWS.find(x => x.id === v); return f && flowCard(f); }
     if (k === 'breath') { const b = BREATHS.find(x => x.id === v); return b && h('a', { class: 'card breath-card', href: '#/breathe/' + v }, h('div', { class: 'rhythm' }, b.pattern.map(p => h('i', { class: 'r-' + (/hold/.test(p[0]) ? 'hold' : /^out/.test(p[0]) || p[0] === 'hum' ? 'out' : 'in'), style: { flexGrow: p[1] } }))), h('div', { class: 'grow' }, h('b', {}, b.name), h('small', {}, b.sub))); }
     return null;
@@ -734,8 +738,8 @@ function lesson(id) {
       e.currentTarget.classList.add(ok ? 'right' : 'wrong'); opts.children[q.ok].classList.add('right');
       if (answered === l.quiz.length) {
         const all = right === l.quiz.length;
-        if (all && !(S().learned || {})[l.id]) { update(x => { x.learned = x.learned || {}; x.learned[l.id] = Date.now(); }); const fresh = checkBadges(FLOWS.map(f => f.id)); confetti(110); if (fresh.length) toast('קיבלת תג חדש: ' + fresh[0].name); }
-        result.replaceChildren(h('div', { class: 'banner ' + (all ? 'gold' : 'soft') }, all ? '🎉 כל התשובות נכונות. הפרק סומן כהושלם' : `${right} מתוך ${l.quiz.length}. אפשר לקרוא שוב ולנסות מחדש`),
+        if (all && !(S().learned || {})[l.id]) { update(x => { x.learned = x.learned || {}; x.learned[l.id] = Date.now(); }); const fresh = checkBadges(FLOWS.map(f => f.id)); if (fresh.length) toast('קיבלת תג חדש: ' + fresh[0].name); }
+        result.replaceChildren(h('div', { class: 'banner ' + (all ? 'gold' : 'soft') }, all ? 'כל התשובות נכונות. הפרק סומן כהושלם' : `${right} מתוך ${l.quiz.length}. אפשר לקרוא שוב ולנסות מחדש`),
           !all && h('button', { class: 'btn soft wide', onclick: () => render() }, 'לנסות שוב'));
       }
     } }, a)));
@@ -743,9 +747,9 @@ function lesson(id) {
   });
   const next = LESSONS[i + 1];
   shell('learn', header(l.title, '#/learn'),
-    h('section', { class: 'card lesson-hero' }, h('div', { class: 'lesson-ic xl' }, String(LESSONS.indexOf(l) + 1).padStart(2, '0')), h('p', {}, l.sub), h('div', { class: 'meta' }, h('span', {}, icon('clock'), `${l.minutes} דק׳ קריאה`))),
+    h('section', { class: 'card lesson-hero' }, h('div', { class: 'lesson-ic xl' }, String(LESSONS.indexOf(l) + 1)), h('p', {}, l.sub), h('div', { class: 'meta' }, h('span', {}, icon('clock'), `${l.minutes} דק׳ קריאה`))),
     h('article', { class: 'lesson' }, l.body.map(block)),
-    h('h2', { class: 'sec' }, '🧩 בדיקה קטנה'), ...quiz, result,
+    h('h2', { class: 'sec' }, 'בדיקה קטנה'), ...quiz, result,
     next ? h('a', { class: 'btn ghost wide', href: '#/lesson/' + next.id }, 'לפרק הבא: ' + next.title, icon('back', 'flip')) : h('a', { class: 'btn ghost wide', href: '#/learn' }, 'לכל הפרקים'));
 }
 // Pose quiz: a figure, four names, ten rounds.
@@ -762,14 +766,14 @@ function quizGame() {
     const choices = pickN([p, ...pickN(others.filter(x => x.cat === p.cat), 2), ...pickN(others.filter(x => x.cat !== p.cat), 3)].filter((x, i, a) => a.indexOf(x) === i), 4);
     if (!choices.includes(p)) choices[0] = p;
     const shuffled = pickN(choices, 4);
-    head.replaceChildren(h('b', {}, `סבב ${r + 1}/10`), h('span', { class: 'muted' }, `⭐ ${score}` + (streakQ > 1 ? ` · 🔥 ${streakQ}` : '')));
+    head.replaceChildren(h('b', {}, `סבב ${r + 1}/10`), h('span', { class: 'muted' }, `${score} נכונות` + (streakQ > 1 ? ` · ${streakQ} ברצף` : '')));
     fig.morph(p.pose, 900); fb.textContent = '';
     opts.replaceChildren(...shuffled.map(c => h('button', { class: 'q-opt', onclick: e => {
       if (opts.dataset.done) return; opts.dataset.done = 1;
       const ok = c === p; if (ok) { score++; streakQ++; } else streakQ = 0;
       e.currentTarget.classList.add(ok ? 'right' : 'wrong'); [...opts.children].find(b => b.textContent === p.he).classList.add('right');
-      fb.textContent = ok ? ['נכון! 🌟', 'יפה מאוד!', 'בדיוק!', 'מעולה!'][Math.floor(Math.random() * 4)] : `זו ${p.he} (${p.sa})`;
-      head.lastChild.textContent = `⭐ ${score}` + (streakQ > 1 ? ` · 🔥 ${streakQ}` : '');
+      fb.textContent = ok ? ['נכון!', 'יפה מאוד!', 'בדיוק!', 'מעולה!'][Math.floor(Math.random() * 4)] : `זו ${p.he} (${p.sa})`;
+      head.lastChild.textContent = `${score} נכונות` + (streakQ > 1 ? ` · ${streakQ} ברצף` : '');
       setTimeout(() => { delete opts.dataset.done; r++; if (r < rounds.length) round(); else end(); }, ok ? 900 : 1900);
     } }, c.he)));
   };
@@ -777,8 +781,7 @@ function quizGame() {
     const best = score > (S().quizBest || 0);
     if (best) update(x => x.quizBest = score);
     const fresh = checkBadges(FLOWS.map(f => f.id));
-    confetti(score >= 8 ? 160 : 70);
-    app.querySelector('.quiz-body').replaceChildren(h('div', { class: 'card center quiz-end' }, h('div', { class: 'xl' }, score >= 9 ? '🏆' : score >= 7 ? '🌟' : score >= 4 ? '🌱' : '💪'),
+    app.querySelector('.quiz-body').replaceChildren(h('div', { class: 'card center quiz-end' }, h('div', { class: 'xl' }, score),
       h('h2', {}, `${score} מתוך 10`), h('p', { class: 'muted' }, best ? 'שיא חדש!' : `השיא שלך: ${S().quizBest}`),
       fresh.length ? h('div', { class: 'banner gold' }, 'תג חדש: ' + fresh[0].icon + ' ' + fresh[0].name) : null,
       h('button', { class: 'btn primary wide', onclick: () => render() }, 'עוד משחק'), h('a', { class: 'btn ghost wide', href: '#/learn' }, 'חזרה')));
@@ -800,7 +803,7 @@ function settings() {
   const name = h('input', { class: 'input', value: S().profile.name, placeholder: 'השם שלך', onchange: e => update(x => x.profile.name = e.target.value.trim()) });
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { importData(await f.text()); toast('הגיבוי שוחזר ✓'); render(); } catch { toast('הקובץ לא תקין'); }
+    try { importData(await f.text()); toast('הגיבוי שוחזר'); render(); } catch { toast('הקובץ לא תקין'); }
   } });
   shell('home', header('הגדרות', '#/home'),
     h('div', { class: 'label' }, 'השם שלי'), name,
@@ -819,9 +822,8 @@ function settings() {
     h('h2', { class: 'sec' }, 'מראה'),
     webglOK() ? tog('fig3d', 'דמות בתלת-ממד', 'אפשר לסובב אותה באצבע. כבי אם המכשיר איטי') : null,
     webglOK() ? h('section', { class: 'card' }, h('div', { class: 'row between' }, h('b', {}, 'הדמות שלי'), h('button', { class: 'btn soft', onclick: lookSheet }, 'תצוגה')), lookPicker()) : null,
-    webglOK() ? tog('particles', 'נקודות אור', 'חלקיקים צבעוניים שמרחפים סביב הדמות ונושמים איתה') : null,
     h('div', { class: 'label' }, 'צבעי האפליקציה'),
-    h('div', { class: 'accents' }, PALETTES.map(([v, l, c]) => h('button', { class: 'accent-sw' + ((s.palette || 'sunrise') === v ? ' on' : ''), style: { background: c }, 'aria-label': l,
+    h('div', { class: 'accents' }, PALETTES.map(([v, l, c]) => h('button', { class: 'accent-sw' + ((s.palette || 'studio') === v ? ' on' : ''), style: { background: c }, 'aria-label': l,
       onclick: () => { update(x => x.settings.palette = v); applyTheme(); render(); } }, h('span', {}, l)))),
     h('div', { class: 'label' }, 'מצב תצוגה'),
     h('div', { class: 'chips' }, [['auto', 'אוטומטי'], ['light', 'בהיר'], ['dark', 'כהה']].map(([v, l]) => h('button', { class: 'chip' + (s.theme === v ? ' on' : ''), onclick: () => { update(x => x.settings.theme = v); applyTheme(); render(); } }, l))),
@@ -834,7 +836,7 @@ function settings() {
       h('button', { class: 'btn soft grow', onclick: () => download(`yoga-backup-${dayKey()}.json`, exportData(), 'application/json') }, icon('download'), 'שמירת גיבוי'),
       h('button', { class: 'btn soft grow', onclick: () => file.click() }, icon('upload'), 'שחזור'), file),
     h('h2', { class: 'sec' }, 'על האפליקציה'),
-    h('section', { class: 'card gift-card' }, h('div', { class: 'gift-tag' }, '🎁 ' + GIFT.title), h('p', {}, GIFT.note), h('p', { class: 'sign' }, GIFT.from)),
+    h('section', { class: 'card gift-card' }, h('div', { class: 'gift-tag' }, GIFT.title), h('p', {}, GIFT.note), h('p', { class: 'sign' }, GIFT.from)),
     h('p', { class: 'muted small' }, 'המידע באפליקציה הוא כללי ואינו ייעוץ רפואי. בכאב, סחרחורת או בהיריון - הקשיבי לגוף והתייעצי עם איש מקצוע.'),
     h('button', { class: 'btn ghost wide danger', onclick: async () => { if (await ask('למחוק את כל הנתונים?', 'כל ההיסטוריה, התגים והרצפים שלך יימחקו מהמכשיר.', 'מחיקת הכל')) { resetAll(); applyTheme(); go('#/home'); } } }, 'איפוס כל הנתונים'));
 }
@@ -842,10 +844,10 @@ function voiceBox() {
   const st = S().settings, vs = hebrewVoices();
   const sample = () => { unlock(); const t = byId.mountain.cue, c = byId.tree.cue; say(`${byId.tree.he}. ${c}. ${t}`, `${nk(byId.tree.he)}. ${nk(c)}. ${nk(t)}`); };
   const sel = h('select', { class: 'input', onchange: e => { update(x => x.settings.voiceName = e.target.value); refreshVoice(); sample(); } },
-    h('option', { value: '' }, 'אוטומטי (הקול הטוב ביותר)'), vs.map(v => h('option', { value: v.name, selected: st.voiceName === v.name }, v.name + (v.best ? ' ★' : ''))));
+    h('option', { value: '' }, 'אוטומטי (הקול הטוב ביותר)'), vs.map(v => h('option', { value: v.name, selected: st.voiceName === v.name }, v.name + (v.best ? ' · מומלץ' : ''))));
   const rate = h('b', {}, Math.round((st.voiceRate || .92) * 100) + '%');
   return h('div', { class: 'setting col voice-box' },
-    h('div', { class: 'row between' }, h('b', {}, 'הקול'), h('button', { class: 'btn soft', onclick: sample }, '🔊 דוגמה')), sel,
+    h('div', { class: 'row between' }, h('b', {}, 'הקול'), h('button', { class: 'btn soft', onclick: sample }, 'דוגמה')), sel,
     h('div', { class: 'row between' }, h('span', {}, 'מהירות דיבור'), rate),
     h('input', { type: 'range', min: .7, max: 1.15, step: .05, value: st.voiceRate || .92, oninput: e => rate.textContent = Math.round(e.target.value * 100) + '%', onchange: e => { update(x => x.settings.voiceRate = +e.target.value); sample(); } }),
     h('label', { class: 'row between' }, h('span', {}, 'הקראה עם ניקוד', h('small', { class: 'muted' }, ' · מדויק יותר ברוב הקולות')),
@@ -862,7 +864,7 @@ function ics(time) {
   const end = new Date(d.getTime() + 15 * 6e4), de = `${end.getFullYear()}${p(end.getMonth() + 1)}${p(end.getDate())}T${p(end.getHours())}${p(end.getMinutes())}00`;
   const url = location.href.split('#')[0];
   download('yoga-reminder.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//yoga//he', 'BEGIN:VEVENT', `UID:yoga-${Date.now()}@local`, `DTSTAMP:${dt}`, `DTSTART:${dt}`, `DTEND:${de}`,
-    'RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH,FR', `SUMMARY:🧘‍♀️ זמן ליוגה`, `DESCRIPTION:${url}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:זמן ליוגה', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
+    'RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH,FR', `SUMMARY:זמן ליוגה`, `DESCRIPTION:${url}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:זמן ליוגה', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
 }
 
 // ---------------------------------------------------------------- router

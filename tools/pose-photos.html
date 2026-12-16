@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Pose photos</title>
+<!-- Renders every pose once, for img/poses/*.webp. Serve the repo, open this page, then read window.photo(id) for each id in window.ids (a PNG data URL). -->
+<style>body{margin:0}.fig3d{width:760px;height:680px;position:relative}.fig3d canvas{width:100%;height:100%}</style>
+<script type="module">
+import { figure3d, setLook } from '../js/figure3d.js';
+import { POSES, byId } from '../js/poses.js';
+setLook({ outfit: 'sage', skin: 1 });
+const f = figure3d({}, { still: true, interactive: false, floor: false }); document.body.append(f.el);
+const raf = () => new Promise(r => requestAnimationFrame(r));
+window.photo = async id => { f.set(byId[id].pose); for (let i = 0; i < 80; i++) await raf(); return new Promise(r => requestAnimationFrame(() => r(f.el.querySelector('canvas').toDataURL()))); };
+const t = setInterval(() => { if (f.inner && !f.el.classList.contains('loading')) { clearInterval(t); window.ids = POSES.map(p => p.id); } }, 100);
+</script>

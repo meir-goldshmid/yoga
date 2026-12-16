@@ -35,9 +35,9 @@ export function playFlow(root, flow, { scale = 1, go, bigFig = figure, view3d })
   const swap3d = view3d && h('button', { class: 'chip mode3d p-3d', onclick: () => {
     view3d(); const s = steps[idx], old = fig;
     fig = bigFig(byId[s.id].pose, { mirror: s.side === 'l', cls: 'fig-big' }); old.dispose?.(); old.el.replaceWith(fig.el);
-    swap3d.textContent = fig.el.classList.contains('fig3d') ? '3D ✓' : '3D'; swap3d.classList.toggle('on', fig.el.classList.contains('fig3d'));
+    swap3d.textContent = '3D'; swap3d.classList.toggle('on', fig.el.classList.contains('fig3d'));
   } }, '3D');
-  if (swap3d && fig.el.classList.contains('fig3d')) { swap3d.textContent = '3D ✓'; swap3d.classList.add('on'); }
+  if (swap3d && fig.el.classList.contains('fig3d')) { swap3d.classList.add('on'); }
   const R = 46, C = 2 * Math.PI * R;
   const timer = h('div', { class: 'p-timer', html: `<svg viewBox="0 0 100 100"><circle class="ring-bg" cx="50" cy="50" r="${R}"/><circle class="ring-fg" cx="50" cy="50" r="${R}" stroke-dasharray="${C}"/></svg><b></b>` });
   const tArc = timer.querySelector('.ring-fg'), tNum = timer.querySelector('b');
@@ -211,7 +211,7 @@ function markProgram(kind, ref, partial) {
 }
 
 // ---------------------------------------------------------------- finish
-const MOODS = ['😣', '😕', '😌', '😊', '🤩'];
+export const MOODS = ['היה קשה', 'ככה ככה', 'רגועה', 'טוב לי', 'נהדר'];
 function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go }) {
   const goalBefore = week().min >= S().settings.goalMin;
   const entry = logSession({ kind, title: title + (partial ? ' (חלקי)' : ''), ref, minutes, poses });
@@ -240,16 +240,16 @@ function finishScreen(root, { kind, title, ref, minutes, poses = [], partial, go
       h('div', {}, h('b', {}, w.min), h('span', {}, 'דקות השבוע')),
       h('div', {}, ring(w.min / S().settings.goalMin, { size: 64, stroke: 7 }), h('span', {}, `יעד: ${S().settings.goalMin}`)),
       h('div', {}, h('b', {}, w.active), h('span', {}, 'ימי תרגול השבוע'))),
-    goalNow && h('div', { class: 'banner gold' }, '🎯 עמדת ביעד השבועי. איזה יופי'),
-    up && h('div', { class: 'level-up' }, h('div', { class: 'lu-ic' }, up.rank.ic), h('div', {}, h('small', {}, 'עלית שלב'), h('b', {}, `שלב ${up.n} · ${up.rank.name}`), h('small', {}, up.rank.line))),
-    lvUp ? h('button', { class: 'btn soft wide', onclick: e => { update(s => s.settings.level = lvUp); e.currentTarget.replaceWith(h('div', { class: 'banner soft' }, `✓ מעכשיו השיעורים שנבנים בשבילך יהיו ברמה ${LEVELS[lvUp]}`)); } },
+    goalNow && h('div', { class: 'banner gold' }, 'עמדת ביעד השבועי. איזה יופי'),
+    up && h('div', { class: 'level-up' }, h('div', {}, h('small', {}, 'עלית שלב'), h('b', {}, `שלב ${up.n} · ${up.rank.name}`), h('small', {}, up.rank.line))),
+    lvUp ? h('button', { class: 'btn soft wide', onclick: e => { update(s => s.settings.level = lvUp); e.currentTarget.replaceWith(h('div', { class: 'banner soft' }, `מעכשיו השיעורים שנבנים בשבילך יהיו ברמה ${LEVELS[lvUp]}`)); } },
       `נראה שאת מוכנה לאתגר. לעבור לרמה ${LEVELS[lvUp]}?`) : null,
-    prog && h('div', { class: 'banner soft' }, prog.finished ? `🎓 סיימת את התוכנית "${prog.p.name}"!` : `📅 ${prog.p.name}: יום ${prog.day + 1} מתוך ${prog.p.days.length} הושלם`),
+    prog && h('div', { class: 'banner soft' }, prog.finished ? `סיימת את התוכנית "${prog.p.name}"!` : `${prog.p.name}: יום ${prog.day + 1} מתוך ${prog.p.days.length} הושלם`),
     fresh.length > 0 && h('div', { class: 'new-badges' }, h('div', { class: 'muted' }, fresh.length > 1 ? 'תגים חדשים' : 'תג חדש'),
-      fresh.map(b => h('div', { class: 'badge got pop' }, h('div', { class: 'b-ic' }, b.icon), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc))))),
+      fresh.map(b => h('div', { class: 'badge got pop' }, h('div', { class: 'b-ic' }, icon('check')), h('div', {}, h('b', {}, b.name), h('small', {}, b.desc))))),
     h('h3', {}, 'איך את מרגישה?'), moods, note,
     h('button', { class: 'btn primary wide', onclick: save }, 'שמירה'),
   ));
-  setTimeout(() => confetti(up ? 220 : fresh.length || goalNow ? 160 : 90), 250);
+  if (goalNow || (prog && prog.finished)) setTimeout(() => confetti(90), 250);   // only for a real milestone
   if (fresh.length) setTimeout(() => toast('קיבלת תג חדש: ' + fresh[0].name), 900);
 }
